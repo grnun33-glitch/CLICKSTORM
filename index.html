@@ -335,7 +335,7 @@ input {
     <div class="playerCard">
       <b id="sideUsername">Player</b>
       <p id="sideRank">Rookie</p>
-      <p>💰 <span id="sideCoins">0</span></p>
+      <p>💰 <span id="sidebolts">0</span></p>
       <p>⚡ <span id="sideCps">0</span>/sec</p>
       <p>🔄 Rebirths: <span id="sideRebirths">0</span></p>
     </div>
@@ -358,7 +358,7 @@ input {
 
     <div class="topbar">
       <b>⚡ CLICKSTORM DASHBOARD</b>
-      <span>💰 <span id="topCoins">0</span> coins</span>
+      <span>💰 <span id="topbolts">0</span> bolts</span>
     </div>
 
     <!-- HOME -->
@@ -366,16 +366,16 @@ input {
 
       <div class="panel">
         <h2>Welcome to CLICKSTORM!</h2>
-        <p>Click the diamond to earn coins. Buy upgrades, collect pets, and become the strongest player.</p>
+        <p>Click the diamond to earn bolts. Buy upgrades, collect pets, and become the strongest player.</p>
       </div>
 
       <div class="grid">
         <div class="stat">
-          <div class="muted">Total Coins</div>
-          <div class="bigNumber" id="homeCoins">0</div>
+          <div class="muted">Total bolts</div>
+          <div class="bigNumber" id="homebolts">0</div>
         </div>
         <div class="stat">
-          <div class="muted">Coins Per Second</div>
+          <div class="muted">bolts Per Second</div>
           <div class="bigNumber" id="homeCps">0</div>
         </div>
         <div class="stat">
@@ -387,7 +387,7 @@ input {
       <div class="panel" style="text-align:center;margin-top:20px">
         <h2>CLICK THE DIAMOND!</h2>
         <button id="diamond" onclick="clickDiamond()">💎</button>
-        <h3>+<span id="clickValue">1</span> coins per click</h3>
+        <h3>+<span id="clickValue">1</span> bolts per click</h3>
         <p>Click streak: <b id="streakText">0</b>/<span id="streakGoal">100</span></p>
         <div class="progressOuter">
           <div class="progressInner" id="streakBar"></div>
@@ -411,7 +411,7 @@ input {
     <section id="shop" class="page hidden">
       <div class="panel">
         <h2>🛒 Upgrade Shop</h2>
-        <p>Spend coins to make every click more powerful.</p>
+        <p>Spend bolts to make every click more powerful.</p>
         <div id="shopItems"></div>
       </div>
     </section>
@@ -438,7 +438,7 @@ input {
     <section id="battle" class="page hidden">
       <div class="panel">
         <h2>⚔️ Battle Arena</h2>
-        <p>Fight an opponent to earn coins.</p>
+        <p>Fight an opponent to earn bolts.</p>
         <h3>Your Power: <span id="battlePower">0</span></h3>
         <button onclick="battle()">FIGHT!</button>
         <p id="battleResult">Ready for battle?</p>
@@ -450,7 +450,7 @@ input {
       <div class="panel">
         <h2>🔄 Rebirth</h2>
         <p>Start over with a permanent multiplier bonus.</p>
-        <p>Rebirth cost: <b id="rebirthCost">100000</b> coins</p>
+        <p>Rebirth cost: <b id="rebirthCost">100000</b> bolts</p>
         <p>Current rebirths: <b id="rebirthCount">0</b></p>
         <button onclick="rebirth()">REBIRTH NOW</button>
         <p id="rebirthMessage"></p>
@@ -471,8 +471,8 @@ input {
         <h2>📊 Player Statistics</h2>
         <p>Username: <b id="statsName"></b></p>
         <p>Total clicks: <b id="statsClicks">0</b></p>
-        <p>Total coins earned: <b id="statsEarned">0</b></p>
-        <p>Current coins: <b id="statsCoins">0</b></p>
+        <p>Total bolts earned: <b id="statsEarned">0</b></p>
+        <p>Current bolts: <b id="statsbolts">0</b></p>
         <p>Highest streak: <b id="statsStreak">0</b></p>
         <p>Pets collected: <b id="statsPets">0</b></p>
         <p>Rebirths: <b id="statsRebirths">0</b></p>
@@ -501,7 +501,7 @@ const FRENZY_DURATION = 60;
 let currentUser = null;
 
 let state = {
-  coins: 0,
+  bolts: 0,
   totalEarned: 0,
   clicks: 0,
   clickPower: 1,
@@ -522,9 +522,9 @@ let state = {
 const upgrades = [
   {id:"finger",name:"Stronger Finger",description:"+1 click power",base:25,type:"click",amount:1},
   {id:"glove",name:"Power Glove",description:"+5 click power",base:250,type:"click",amount:5},
-  {id:"robot",name:"Click Robot",description:"+2 coins per second",base:150,type:"cps",amount:2},
-  {id:"factory",name:"Coin Factory",description:"+15 coins per second",base:1500,type:"cps",amount:15},
-  {id:"machine",name:"Storm Machine",description:"+100 coins per second",base:12000,type:"cps",amount:100}
+  {id:"robot",name:"Click Robot",description:"+2 bolts per second",base:150,type:"cps",amount:2},
+  {id:"factory",name:"Coin Factory",description:"+15 bolts per second",base:1500,type:"cps",amount:15},
+  {id:"machine",name:"Storm Machine",description:"+100 bolts per second",base:12000,type:"cps",amount:100}
 ];
 
 const eggs = [
@@ -542,7 +542,7 @@ const eggs = [
 
 function defaultState() {
   return {
-    coins:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
+    bolts:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
     upgrades:{},rebirths:0,pets:[],equippedPets:[],
     highestStreak:0,questsClaimed:[],
     frenzyUnlocked:false,frenzyActive:false,frenzyEnd:0,
@@ -655,7 +655,7 @@ function totalMultiplier() {
 
 function earn(amount) {
   const gained = Math.floor(amount * totalMultiplier());
-  state.coins += gained;
+  state.bolts += gained;
   state.totalEarned += gained;
   return gained;
 }
@@ -729,9 +729,9 @@ function buyUpgrade(id) {
   const upgrade = upgrades.find(u => u.id === id);
   const cost = getUpgradeCost(upgrade);
 
-  if(state.coins < cost) return;
+  if(state.bolts < cost) return;
 
-  state.coins -= cost;
+  state.bolts -= cost;
   state.upgrades[id] = (state.upgrades[id] || 0) + 1;
 
   if(upgrade.type === "click") {
@@ -765,8 +765,8 @@ function renderShop() {
     levelText.textContent = "Level: " + level;
 
     const button = document.createElement("button");
-    button.textContent = "BUY — " + cost.toLocaleString() + " coins";
-    button.disabled = state.coins < cost;
+    button.textContent = "BUY — " + cost.toLocaleString() + " bolts";
+    button.disabled = state.bolts < cost;
     button.onclick = () => buyUpgrade(upgrade.id);
 
     item.append(title,description,levelText,button);
@@ -777,9 +777,9 @@ function renderShop() {
 function openEgg(index) {
   const egg = eggs[index];
 
-  if(state.coins < egg.cost) return;
+  if(state.bolts < egg.cost) return;
 
-  state.coins -= egg.cost;
+  state.bolts -= egg.cost;
 
   const roll = Math.random() * 100;
   let total = 0;
@@ -817,14 +817,14 @@ function renderEggs() {
     title.textContent = "🥚 " + egg.name;
 
     const cost = document.createElement("p");
-    cost.textContent = "Cost: " + egg.cost.toLocaleString() + " coins";
+    cost.textContent = "Cost: " + egg.cost.toLocaleString() + " bolts";
 
     const contents = document.createElement("p");
     contents.textContent = "Possible pets: " + egg.pets.map(p => p.name).join(", ");
 
     const button = document.createElement("button");
     button.textContent = "OPEN EGG";
-    button.disabled = state.coins < egg.cost;
+    button.disabled = state.bolts < egg.cost;
     button.onclick = () => openEgg(index);
 
     item.append(title,cost,contents,button);
@@ -891,7 +891,7 @@ function battle() {
 
   if(playerPower >= enemyPower) {
     const reward = earn(Math.max(100,enemyPower * 25));
-    result.textContent = "🏆 Victory! You earned " + reward.toLocaleString() + " coins!";
+    result.textContent = "🏆 Victory! You earned " + reward.toLocaleString() + " bolts!";
   } else {
     result.textContent = "You lost this battle. Upgrade your power and try again!";
   }
@@ -906,15 +906,15 @@ function rebirthCost() {
 function rebirth() {
   const cost = rebirthCost();
 
-  if(state.coins < cost) {
-    document.getElementById("rebirthMessage").textContent = "You need more coins!";
+  if(state.bolts < cost) {
+    document.getElementById("rebirthMessage").textContent = "You need more bolts!";
     return;
   }
 
-  if(!confirm("Are you sure? Your coins and upgrades will reset.")) return;
+  if(!confirm("Are you sure? Your bolts and upgrades will reset.")) return;
 
   state.rebirths++;
-  state.coins = 0;
+  state.bolts = 0;
   state.clickPower = 1;
   state.cps = 0;
   state.upgrades = {};
@@ -933,7 +933,7 @@ function rebirth() {
 const quests = [
   {id:"click100",name:"Click 100 times",description:"Reach 100 total clicks.",reward:500,check:()=>state.clicks>=100},
   {id:"click1000",name:"Click 1,000 times",description:"Reach 1,000 total clicks.",reward:5000,check:()=>state.clicks>=1000},
-  {id:"earn10000",name:"Coin Collector",description:"Earn 10,000 coins total.",reward:1000,check:()=>state.totalEarned>=10000},
+  {id:"earn10000",name:"Coin Collector",description:"Earn 10,000 bolts total.",reward:1000,check:()=>state.totalEarned>=10000},
   {id:"streak100",name:"Streak Master",description:"Reach a 100 click streak.",reward:2500,check:()=>state.highestStreak>=100},
   {id:"pet1",name:"Pet Collector",description:"Collect your first pet.",reward:1000,check:()=>state.pets.length>=1}
 ];
@@ -967,7 +967,7 @@ function renderQuests() {
     description.textContent = quest.description;
 
     const reward = document.createElement("p");
-    reward.textContent = "Reward: " + quest.reward + " coins";
+    reward.textContent = "Reward: " + quest.reward + " bolts";
 
     const button = document.createElement("button");
     button.textContent = claimed ? "CLAIMED" : completed ? "CLAIM REWARD" : "NOT COMPLETE";
@@ -994,17 +994,17 @@ function showPage(page,button) {
 }
 
 function updateAll() {
-  const coins = Math.floor(state.coins);
+  const bolts = Math.floor(state.bolts);
   const multiplier = totalMultiplier();
 
   document.getElementById("sideUsername").textContent = currentUser || "Player";
   document.getElementById("sideRank").textContent = getRank();
-  document.getElementById("sideCoins").textContent = coins.toLocaleString();
+  document.getElementById("sidebolts").textContent = bolts.toLocaleString();
   document.getElementById("sideCps").textContent = Math.floor(state.cps * multiplier).toLocaleString();
   document.getElementById("sideRebirths").textContent = state.rebirths;
 
-  document.getElementById("topCoins").textContent = coins.toLocaleString();
-  document.getElementById("homeCoins").textContent = coins.toLocaleString();
+  document.getElementById("topbolts").textContent = bolts.toLocaleString();
+  document.getElementById("homebolts").textContent = bolts.toLocaleString();
   document.getElementById("homeCps").textContent = Math.floor(state.cps * multiplier).toLocaleString();
   document.getElementById("homePower").textContent = state.clickPower.toLocaleString();
   document.getElementById("clickValue").textContent = Math.floor(state.clickPower * multiplier).toLocaleString();
@@ -1041,7 +1041,7 @@ function updateAll() {
   document.getElementById("statsName").textContent = currentUser;
   document.getElementById("statsClicks").textContent = state.clicks.toLocaleString();
   document.getElementById("statsEarned").textContent = state.totalEarned.toLocaleString();
-  document.getElementById("statsCoins").textContent = coins.toLocaleString();
+  document.getElementById("statsbolts").textContent = bolts.toLocaleString();
   document.getElementById("statsStreak").textContent = state.highestStreak;
   document.getElementById("statsPets").textContent = state.pets.length;
   document.getElementById("statsRebirths").textContent = state.rebirths;
@@ -1054,10 +1054,10 @@ function updateAll() {
 function getRank() {
   if(state.rebirths >= 10) return "Storm Legend";
   if(state.rebirths >= 5) return "Storm Master";
-  if(state.coins >= 1000000) return "Diamond Champion";
-  if(state.coins >= 100000) return "Elite Clicker";
-  if(state.coins >= 10000) return "Pro Clicker";
-  if(state.coins >= 1000) return "Rising Clicker";
+  if(state.bolts >= 1000000) return "Diamond Champion";
+  if(state.bolts >= 100000) return "Elite Clicker";
+  if(state.bolts >= 10000) return "Pro Clicker";
+  if(state.bolts >= 1000) return "Rising Clicker";
   return "Rookie";
 }
 
