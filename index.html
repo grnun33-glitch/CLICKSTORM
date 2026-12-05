@@ -174,7 +174,7 @@ input {
   font-weight: bold;
 }
 
-#diamond {
+#BOLTS {
   font-size: 105px;
   display: block;
   margin: 20px auto;
@@ -184,11 +184,11 @@ input {
   text-shadow: 5px 5px 0 #6040b5;
 }
 
-#diamond:hover {
+#BOLTS:hover {
   transform: scale(1.08);
 }
 
-#diamond:active {
+#BOLTS:active {
   transform: scale(.92);
 }
 
@@ -256,20 +256,20 @@ input {
 }
 
 
-/* DIAMOND CLICK ANIMATION */
-@keyframes diamondBounce {
+/* BOLTS CLICK ANIMATION */
+@keyframes BOLTSBounce {
   0% { transform: scale(1); }
   35% { transform: scale(1.3) rotate(-8deg); }
   65% { transform: scale(.9) rotate(8deg); }
   100% { transform: scale(1); }
 }
 
-#diamond.clicked {
-  animation: diamondBounce .3s ease;
+#BOLTS.clicked {
+  animation: BOLTSBounce .3s ease;
 }
 
-/* DIAMOND GLOW */
-@keyframes diamondGlow {
+/* BOLTS GLOW */
+@keyframes BOLTSGlow {
   0%, 100% {
     filter: drop-shadow(0 0 5px #8e65ff);
   }
@@ -278,8 +278,8 @@ input {
   }
 }
 
-#diamond {
-  animation: diamondGlow 2s infinite;
+#BOLTS {
+  animation: BOLTSGlow 2s infinite;
 }
 
 /* COIN POPUP */
@@ -366,7 +366,7 @@ input {
 
       <div class="panel">
         <h2>Welcome to CLICKSTORM!</h2>
-        <p>Click the diamond to earn Bolts. Buy upgrades, collect pets, and become the strongest player.</p>
+        <p>Click the BOLTS to earn Bolts. Buy upgrades, collect pets, and become the strongest player.</p>
       </div>
 
       <div class="grid">
@@ -385,8 +385,8 @@ input {
       </div>
 
       <div class="panel" style="text-align:center;margin-top:20px">
-        <h2>CLICK THE DIAMOND!</h2>
-        <button id="diamond" onclick="clickDiamond()">⚡</button>
+        <h2>CLICK THE BOLTS!</h2>
+        <button id="BOLTS" onclick="clickBOLTS()">⚡</button>
         <h3>+<span id="clickValue">1</span> Bolts per click</h3>
         <p>Click streak: <b id="streakText">0</b>/<span id="streakGoal">100</span></p>
         <div class="progressOuter">
@@ -660,7 +660,7 @@ function earn(amount) {
   return gained;
 }
 
-function clickDiamond() {
+function clickBOLTS() {
   const now = Date.now();
 
   if(now - state.lastClick > 2500) {
@@ -1054,7 +1054,7 @@ function updateAll() {
 function getRank() {
   if(state.rebirths >= 10) return "Storm Legend";
   if(state.rebirths >= 5) return "Storm Master";
-  if(state.Bolts >= 1000000) return "Diamond Champion";
+  if(state.Bolts >= 1000000) return "BOLTS Champion";
   if(state.Bolts >= 100000) return "Elite Clicker";
   if(state.Bolts >= 10000) return "Pro Clicker";
   if(state.Bolts >= 1000) return "Rising Clicker";
@@ -1225,15 +1225,15 @@ function toggleMusic() {
   }, beatLength / 2);
 }
 
-// Soft diamond click sound
-function playDiamondSound() {
+// Soft BOLTS click sound
+function playBOLTSSound() {
   const audio = getAudio();
 
   softNote(880, 0.12, 0.045, "sine");
   softNote(1174.66, 0.16, 0.025, "triangle");
 }
 
-function clickDiamond() {
+function clickBOLTS() {
   const now = Date.now();
 
   if(now - state.lastClick > 2500) {
@@ -1256,14 +1256,14 @@ function clickDiamond() {
   }
 
   // PLAY CLICK SOUND
-  playDiamondSound();
+  playBOLTSSound();
 
-  // ANIMATE DIAMOND
-  const diamond = document.getElementById("diamond");
+  // ANIMATE BOLTS
+  const BOLTS = document.getElementById("BOLTS");
 
-  diamond.classList.remove("clicked");
-  void diamond.offsetWidth;
-  diamond.classList.add("clicked");
+  BOLTS.classList.remove("clicked");
+  void BOLTS.offsetWidth;
+  BOLTS.classList.add("clicked");
 
   // SHOW COIN POPUP
   const popup = document.createElement("div");
@@ -1272,7 +1272,7 @@ function clickDiamond() {
     state.clickPower * totalMultiplier()
   );
 
-  const rect = diamond.getBoundingClientRect();
+  const rect = BOLTS.getBoundingClientRect();
 
   popup.style.left = (
     rect.left + rect.width / 2 - 15 + window.scrollX
