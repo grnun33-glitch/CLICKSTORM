@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -63,7 +62,110 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
 @keyframes BOLTSBounce{0%{transform:scale(1)}35%{transform:scale(1.3) rotate(-8deg)}65%{transform:scale(.9) rotate(8deg)}100%{transform:scale(1)}}
 #BOLTS.clicked{animation:BOLTSBounce .3s ease}
 @keyframes BOLTSGlow{0%,100%{filter:drop-shadow(0 0 5px #8e65ff)}50%{filter:drop-shadow(0 0 25px #55eaff)}}
-@media(max-width:750px){.sidebar{position:relative;width:100%;bottom:auto;border-right:none;border-bottom:4px solid #30264c}.main{margin-left:0;padding:12px}.navButton{display:inline-block;width:auto;margin:4px}}
+
+/* PACK OPENING ANIMATION */
+.packOverlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  background:rgba(25,15,55,.82);
+  justify-content:center;
+  align-items:center;
+  padding:15px;
+}
+.packOverlay.show{display:flex}
+.packAnimationBox{
+  width:430px;
+  max-width:100%;
+  background:#fff;
+  border:5px solid #30264c;
+  border-radius:25px;
+  padding:30px 20px;
+  text-align:center;
+  box-shadow:0 0 35px rgba(180,140,255,.8);
+  animation:packAppear .35s ease;
+  position:relative;
+  overflow:hidden;
+}
+.packAnimationBox h2{margin-top:0;color:#7652d6}
+.packIcon{
+  font-size:110px;
+  display:block;
+  margin:20px auto;
+  filter:drop-shadow(0 5px 4px #aaa);
+}
+.packIcon.shaking{animation:packShake .15s infinite}
+.packIcon.opened{animation:packBurst .6s ease}
+.packFlash{
+  animation:packFlashEffect .6s ease;
+}
+.packReveal{
+  background:#eee9ff;
+  border:3px solid #7652d6;
+  border-radius:18px;
+  padding:18px;
+  margin-top:15px;
+  animation:packReveal .5s ease;
+}
+.packPet{
+  font-size:65px;
+  margin:8px;
+}
+.packPetName{
+  font-size:25px;
+  font-weight:bold;
+  color:#7652d6;
+  overflow-wrap:anywhere;
+}
+.packRarity{
+  display:inline-block;
+  padding:7px 14px;
+  border:2px solid #30264c;
+  border-radius:20px;
+  background:#ffdc52;
+  font-weight:bold;
+  margin:10px;
+}
+.packIncome{
+  font-weight:bold;
+  margin:10px;
+}
+.packCollect{
+  width:100%;
+  margin-top:15px;
+  font-size:18px;
+  background:#a7edb4;
+}
+@keyframes packAppear{
+  from{opacity:0;transform:scale(.7)}
+  to{opacity:1;transform:scale(1)}
+}
+@keyframes packShake{
+  0%{transform:rotate(-8deg) scale(1)}
+  50%{transform:rotate(8deg) scale(1.08)}
+  100%{transform:rotate(-8deg) scale(1)}
+}
+@keyframes packBurst{
+  0%{transform:scale(.5) rotate(-20deg)}
+  60%{transform:scale(1.4) rotate(15deg)}
+  100%{transform:scale(1) rotate(0)}
+}
+@keyframes packFlashEffect{
+  0%{box-shadow:0 0 0 rgba(255,220,82,0)}
+  50%{box-shadow:0 0 65px 20px rgba(255,220,82,.9)}
+  100%{box-shadow:0 0 35px rgba(180,140,255,.8)}
+}
+@keyframes packReveal{
+  from{opacity:0;transform:translateY(25px) scale(.8)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+@media(max-width:750px){
+  .sidebar{position:relative;width:100%;bottom:auto;border-right:none;border-bottom:4px solid #30264c}
+  .main{margin-left:0;padding:12px}
+  .navButton{display:inline-block;width:auto;margin:4px}
+}
 </style>
 </head>
 <body>
@@ -161,6 +263,23 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
 </main>
 </div>
 
+<!-- PACK OPENING WINDOW -->
+<div id="packOverlay" class="packOverlay">
+  <div id="packAnimationBox" class="packAnimationBox">
+    <h2 id="packTitle">OPENING PACK!</h2>
+    <span id="packIcon" class="packIcon">🎁</span>
+
+    <div id="packReveal" class="packReveal hidden">
+      <div id="packPetIcon" class="packPet">🐾</div>
+      <div id="packPetName" class="packPetName">New Pet</div>
+      <div id="packRarity" class="packRarity">Common</div>
+      <p id="packIncome" class="packIncome">+1 Bolts per second</p>
+    </div>
+
+    <button id="packCollectButton" class="packCollect hidden" onclick="closePackAnimation()">COLLECT!</button>
+  </div>
+</div>
+
 <script>
 "use strict";
 
@@ -185,6 +304,7 @@ const PET_INCOME={
 let currentUser=null,gameTimer=null,saveTimer=null,state=defaultState();
 let audioContext=null,musicPlaying=false,musicTimer=null,musicStep=0;
 let csPlayerSearch="";
+let packOpening=false;
 
 function defaultState(){
   return {Bolts:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
@@ -432,23 +552,93 @@ function renderShop(){
   });
 }
 
-function getRarityLevel(r){return ({Common:1,Uncommon:2,Rare:3,Legendary:4,Mystical:5,Celestial:6,Divine:7,Transcendent:8})[r]||0}
-function announceRareHatch(pet,packName){
-  if(getRarityLevel(pet.rarity)<5)return;
-  const messages=getChatMessages();
-  messages.push({username:"Thunder_Bot",text:"⚡ HUGE HATCH! @"+currentUser+" just hatched a "+pet.rarity+" "+pet.name+" from the "+packName+"! 🎉",time:Date.now(),bot:true});
-  saveChatMessages(messages);renderChat();
+/* PACK OPENING */
+function closePackAnimation(){
+  const overlay=document.getElementById("packOverlay");
+  overlay.classList.remove("show");
+  packOpening=false;
+  renderEggs();
+  renderPets();
+  updateAll();
+  saveGame();
 }
+
 function openEgg(index){
-  const egg=eggs[index];if(!egg||state.Bolts<egg.cost)return;
+  const egg=eggs[index];
+  if(!egg||state.Bolts<egg.cost||packOpening)return;
+
+  packOpening=true;
   state.Bolts-=egg.cost;
-  const roll=Math.random()*100;let total=0,chosen=egg.pets[0];
-  for(const p of egg.pets){total+=p.chance;if(roll<=total){chosen=p;break}}
-  const pet={name:chosen.name,mult:chosen.mult,rarity:chosen.rarity};
-  state.pets.push(pet);announceRareHatch(pet,egg.name);
-  alert("You hatched "+pet.name+"!\n"+pet.rarity+"\n+"+(PET_INCOME[pet.rarity]||1)+" Bolts per second!");
-  renderEggs();renderPets();updateAll();saveGame();
+
+  const roll=Math.random()*100;
+  let total=0;
+  let chosen=egg.pets[0];
+
+  for(const p of egg.pets){
+    total+=p.chance;
+    if(roll<=total){chosen=p;break}
+  }
+
+  const pet={
+    name:chosen.name,
+    mult:chosen.mult,
+    rarity:chosen.rarity
+  };
+
+  // Add the pet to the player's collection immediately.
+  state.pets.push(pet);
+
+  const overlay=document.getElementById("packOverlay");
+  const box=document.getElementById("packAnimationBox");
+  const icon=document.getElementById("packIcon");
+  const reveal=document.getElementById("packReveal");
+  const collect=document.getElementById("packCollectButton");
+
+  document.getElementById("packTitle").textContent="OPENING "+egg.name.toUpperCase()+"!";
+  icon.textContent="🎁";
+  icon.className="packIcon shaking";
+
+  reveal.classList.add("hidden");
+  collect.classList.add("hidden");
+  box.classList.remove("packFlash");
+
+  overlay.classList.add("show");
+
+  // Shake the gift before revealing the pet.
+  setTimeout(()=>{
+    if(!packOpening)return;
+
+    icon.className="packIcon opened";
+    icon.textContent="✨";
+    box.classList.add("packFlash");
+
+    // Reveal the pet.
+    setTimeout(()=>{
+      if(!packOpening)return;
+
+      icon.className="packIcon";
+      icon.textContent="🎉";
+
+      document.getElementById("packTitle").textContent="YOU GOT A NEW PET!";
+      document.getElementById("packPetIcon").textContent="🐾";
+      document.getElementById("packPetName").textContent=pet.name;
+      document.getElementById("packRarity").textContent=pet.rarity;
+      document.getElementById("packIncome").textContent=
+        "+"+(PET_INCOME[pet.rarity]||1).toLocaleString()+" Bolts per second";
+
+      reveal.classList.remove("hidden");
+      collect.classList.remove("hidden");
+
+      updateAll();
+      saveGame();
+    },600);
+  },1800);
+
+  renderEggs();
+  renderPets();
+  updateAll();
 }
+
 function renderEggs(){
   const c=document.getElementById("eggItems");if(!c)return;c.innerHTML="";
   eggs.forEach((egg,i)=>{
@@ -456,7 +646,7 @@ function renderEggs(){
     const h=document.createElement("h3");h.textContent="🎁 "+egg.name;
     const p=document.createElement("p");p.textContent="Cost: "+egg.cost.toLocaleString()+" Bolts";
     const contents=document.createElement("p");contents.textContent="Possible pets: "+egg.pets.map(p=>p.name).join(", ");
-    const b=document.createElement("button");b.textContent="OPEN PACK";b.disabled=state.Bolts<egg.cost;b.onclick=()=>openEgg(i);
+    const b=document.createElement("button");b.textContent="OPEN PACK";b.disabled=state.Bolts<egg.cost||packOpening;b.onclick=()=>openEgg(i);
     item.append(h,p,contents,b);c.appendChild(item);
   });
 }
