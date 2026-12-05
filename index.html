@@ -203,7 +203,6 @@ input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px
       </div>
     </section>
 
-    <!-- ADMIN PANEL -->
     <section id="adminPanel" class="page hidden">
       <div class="panel">
         <h2>🛡️ Admin Panel</h2>
@@ -214,7 +213,6 @@ input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px
       </div>
     </section>
 
-    <!-- OWNER PANEL -->
     <section id="ownerPanel" class="page hidden">
       <div class="panel">
         <h2>👑 Owner Panel</h2>
@@ -273,42 +271,20 @@ function getPlayerRole(username){
   return accounts[username]?.role || "Player";
 }
 
-// Set ThunderCore26 as the initial Admin.
-// The first non-ThunderCore26 account becomes Owner if no Owner exists.
-// Any other old Admin accounts are changed back to Player.
+// ThunderCore26 is always the Owner.
+// Existing extra Owner accounts are changed to Player.
+// Existing Admin accounts stay Admin; all other accounts stay Player.
 function normalizeAccountRoles(accounts){
-  let ownerFound = false;
-  let firstRegularAccount = null;
-
   Object.keys(accounts).forEach(username=>{
     const account = accounts[username];
     if(!account || typeof account !== "object") return;
 
     if(isAdminUsername(username)){
-      account.role = "Admin";
+      account.role = "Owner";
       account.banned = false;
-      return;
-    }
-
-    if(firstRegularAccount === null) firstRegularAccount = username;
-
-    if(account.role === "Owner" && !ownerFound){
-      ownerFound = true;
-    }else if(account.role === "Owner"){
-      account.role = "Player";
-    }else if(account.role === "Admin"){
-      account.role = "Player";
-    }
-  });
-
-  if(!ownerFound && firstRegularAccount !== null){
-    accounts[firstRegularAccount].role = "Owner";
-  }
-
-  Object.keys(accounts).forEach(username=>{
-    const account = accounts[username];
-    if(account && typeof account === "object"){
-      if(!account.role) account.role = "Player";
+    }else{
+      if(account.role === "Owner") account.role = "Player";
+      if(!["Player","Admin"].includes(account.role)) account.role = "Player";
       if(typeof account.banned !== "boolean") account.banned = false;
     }
   });
@@ -343,23 +319,25 @@ function login(){
   }
 
   let accounts = getAccounts();
-  const account = accounts[username];
+  let account = accounts[username];
 
   if(!account || account.password !== password){
     loginMessage("Incorrect username or password.");
     return;
   }
 
+  // Normalize roles before checking bans so ThunderCore26 is restored as Owner.
+  accounts = normalizeAccountRoles(accounts);
+  saveAccounts(accounts);
+  account = accounts[username];
+
   if(account.banned){
     loginMessage("This account has been banned. Contact the game Owner.");
     return;
   }
 
-  accounts = normalizeAccountRoles(accounts);
-  saveAccounts(accounts);
-
   currentUser = username;
-  state = loadPlayerSave(accounts[username].state);
+  state = loadPlayerSave(account.state);
   startGame();
   saveGame();
 }
@@ -375,25 +353,20 @@ function createAccount(){
 
   const accounts = normalizeAccountRoles(getAccounts());
 
-  if(accounts[username]){
+  const usernameExists = Object.keys(accounts).some(
+    existing=>existing.toLowerCase() === username.toLowerCase()
+  );
+
+  if(usernameExists){
     loginMessage("That username already exists.");
     return;
-  }
-
-  let role = "Player";
-
-  if(isAdminUsername(username)){
-    role = "Admin";
-  }else{
-    const hasOwner = Object.values(accounts).some(account=>account.role === "Owner");
-    if(!hasOwner) role = "Owner";
   }
 
   accounts[username] = {
     password:password,
     state:defaultState(),
     saveVersion:SAVE_VERSION,
-    role:role,
+    role:isAdminUsername(username) ? "Owner" : "Player",
     banned:false
   };
 
@@ -410,7 +383,7 @@ function loginMessage(message){
 }
 
 // -------------------------------
-// ADMIN PANEL
+// ADMIN PANEL — VIEW ONLY
 // -------------------------------
 
 function renderAdminPanel(){
@@ -419,6 +392,7 @@ function renderAdminPanel(){
 
   container.innerHTML = "";
 
+  if(!currentUser) return;
   const role = getPlayerRole(currentUser);
   if(role !== "Admin" && role !== "Owner") return;
 
@@ -451,7 +425,7 @@ function renderAdminPanel(){
 }
 
 // -------------------------------
-// OWNER PANEL
+// OWNER PANEL — FULL ROLE CONTROL
 // -------------------------------
 
 function renderOwnerPanel(){
@@ -481,12 +455,10 @@ function renderOwnerPanel(){
 
     item.append(name,details);
 
-    // The Owner cannot manage their own role or ban themselves.
-    // ThunderCore26 stays the protected starting Admin.
-    if(username === currentUser || isAdminUsername(username) || account.role === "Owner"){
+    if(isAdminUsername(username) || account.role === "Owner"){
       const protectedText = document.createElement("p");
       protectedText.className = "muted";
-      protectedText.textContent = "Protected account — role and ban controls are disabled.";
+      protectedText.textContent = "Protected Owner account — role and ban controls are disabled.";
       item.appendChild(protectedText);
       container.appendChild(item);
       return;
@@ -527,8 +499,8 @@ function changePlayerRole(username,newRole){
     return;
   }
 
-  if(username === currentUser || isAdminUsername(username)){
-    alert("You cannot change this protected account's role.");
+  if(isAdminUsername(username)){
+    alert("You cannot change the Owner account's role.");
     return;
   }
 
@@ -556,8 +528,8 @@ function togglePlayerBan(username){
     return;
   }
 
-  if(username === currentUser || isAdminUsername(username)){
-    alert("You cannot ban this protected account.");
+  if(isAdminUsername(username)){
+    alert("You cannot ban the Owner account.");
     return;
   }
 
