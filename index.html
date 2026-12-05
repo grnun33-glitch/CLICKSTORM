@@ -7,1448 +7,1033 @@
 <title>CLICKSTORM</title>
 
 <style>
-:root {
-  --bg:#0c0b18;
-  --panel:#19172b;
-  --panel2:#22203a;
-  --purple:#9257ff;
-  --purple2:#6d35d6;
-  --text:#f5f1ff;
-  --muted:#aaa3c0;
-  --green:#52db91;
-  --gold:#ffd45c;
-  --red:#ff647c;
+* {
+  box-sizing: border-box;
 }
-* { box-sizing:border-box; }
+
 body {
-  margin:0;
-  min-height:100vh;
-  background:radial-gradient(circle at top,#27164b 0%,var(--bg) 48%);
-  color:var(--text);
-  font-family:Arial,Helvetica,sans-serif;
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eee9ff;
+  color: #30264c;
 }
-header {
-  text-align:center;
-  padding:24px 12px 18px;
-  background:rgba(15,12,31,.94);
-  border-bottom:2px solid var(--purple);
-}
-header h1 {
-  margin:0;
-  font-size:clamp(32px,7vw,54px);
-  letter-spacing:3px;
-  color:#c5a5ff;
-  text-shadow:0 0 22px #8245ff;
-}
-header p {
-  margin:8px 0 0;
-  color:var(--muted);
-  letter-spacing:3px;
-  font-size:12px;
-}
-nav {
-  position:sticky;
-  top:0;
-  z-index:10;
-  display:flex;
-  justify-content:center;
-  gap:7px;
-  flex-wrap:wrap;
-  padding:12px;
-  background:#141225;
-  border-bottom:1px solid #393052;
-}
+
 button {
-  border:0;
-  border-radius:10px;
-  padding:11px 15px;
-  background:var(--purple2);
-  color:white;
-  font-weight:bold;
-  cursor:pointer;
-  transition:.15s;
+  cursor: pointer;
+  border: 3px solid #30264c;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-weight: bold;
+  background: #ffdc52;
+  color: #30264c;
+  box-shadow: 0 4px 0 #30264c;
+  transition: .12s;
 }
-button:hover { background:var(--purple); transform:translateY(-1px); }
-button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+
 input {
-  display:block;
-  width:100%;
-  max-width:380px;
-  margin:10px auto;
-  padding:13px;
-  border:1px solid #57447c;
-  border-radius:9px;
-  background:#111021;
-  color:white;
-  font-size:16px;
+  padding: 12px;
+  border: 2px solid #30264c;
+  border-radius: 10px;
+  margin: 5px;
 }
-.auth-screen {
-  width:min(92%,440px);
-  margin:55px auto;
-  padding:25px;
-  background:var(--panel);
-  border:1px solid #493767;
-  border-radius:18px;
-  text-align:center;
-  box-shadow:0 10px 40px #0006;
+
+#loginScreen {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
 }
-.auth-screen h2 { color:#d1b8ff; }
-.auth-screen button { width:100%; max-width:380px; margin:7px auto; }
-.auth-note { color:var(--muted); font-size:12px; line-height:1.5; }
-.auth-error { color:var(--red); min-height:22px; font-size:14px; }
-.auth-success { color:var(--green); min-height:22px; font-size:14px; }
-.nav-button { background:#29243e; }
-.nav-button.active { background:var(--purple); }
-main { width:min(100% - 24px,1000px); margin:24px auto; }
-.page { display:none; }
-.page.active { display:block; }
+
+.loginBox {
+  background: white;
+  padding: 35px;
+  border: 4px solid #30264c;
+  border-radius: 22px;
+  width: 350px;
+  max-width: 100%;
+  text-align: center;
+  box-shadow: 8px 8px 0 #30264c;
+}
+
+.logo {
+  font-size: 35px;
+  font-weight: 1000;
+  color: #7652d6;
+  letter-spacing: 2px;
+}
+
+#game {
+  display: none;
+}
+
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 235px;
+  background: #7652d6;
+  border-right: 4px solid #30264c;
+  padding: 18px;
+  color: white;
+  overflow-y: auto;
+}
+
+.sidebar .logo {
+  color: #ffdf62;
+  font-size: 25px;
+  margin-bottom: 20px;
+}
+
+.playerCard {
+  background: #6040b5;
+  border: 2px solid #30264c;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 15px;
+}
+
+.playerCard p {
+  margin: 7px 0;
+}
+
+.navButton {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  background: #eee9ff;
+  text-align: left;
+}
+
+.navButton.active {
+  background: #ffdc52;
+}
+
+.main {
+  margin-left: 235px;
+  padding: 25px;
+  min-height: 100vh;
+}
+
+.topbar {
+  background: white;
+  border: 3px solid #30264c;
+  border-radius: 16px;
+  padding: 15px 20px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
 .panel {
-  background:linear-gradient(145deg,var(--panel),#151326);
-  border:1px solid #393052;
-  border-radius:17px;
-  padding:20px;
-  margin-bottom:16px;
-  box-shadow:0 8px 25px #0003;
+  background: white;
+  border: 3px solid #30264c;
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 4px 4px 0 #30264c;
 }
-h2 { color:#d1b8ff; margin-top:0; }
-h3 { margin-top:0; }
-.muted,.small { color:var(--muted); }
-.small { font-size:12px; }
-.stats-grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
-  gap:10px;
-  margin-bottom:18px;
+
+.panel h2 {
+  margin-top: 0;
 }
-.stat {
-  background:var(--panel2);
-  border:1px solid #3b3453;
-  border-radius:12px;
-  padding:14px;
-  text-align:center;
-}
-.stat span {
-  display:block;
-  font-size:12px;
-  color:var(--muted);
-  margin-bottom:7px;
-}
-.stat strong { font-size:19px; overflow-wrap:anywhere; }
-.coin-area { text-align:center; padding:15px 0 25px; }
-#coinButton {
-  width:190px;
-  height:190px;
-  border-radius:50%;
-  font-size:90px;
-  background:radial-gradient(circle,#ffe58a,#d99522);
-  border:8px solid #fff0a2;
-  box-shadow:0 0 25px #ffc14b88,inset 0 -10px 0 #9c5e1b;
-}
-#coinButton:hover { background:radial-gradient(circle,#fff0a5,#e5a632); }
-#coinButton:active { transform:scale(.92); }
+
 .grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
 }
+
+.stat {
+  background: #eee9ff;
+  border: 2px solid #30264c;
+  border-radius: 14px;
+  padding: 15px;
+}
+
+.bigNumber {
+  font-size: 26px;
+  font-weight: bold;
+}
+
+#diamond {
+  font-size: 105px;
+  display: block;
+  margin: 20px auto;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  text-shadow: 5px 5px 0 #6040b5;
+}
+
+#diamond:hover {
+  transform: scale(1.08);
+}
+
+#diamond:active {
+  transform: scale(.92);
+}
+
+.frenzyButton {
+  width: 100%;
+  background: #ffb83e;
+  font-size: 18px;
+}
+
+.progressOuter {
+  width: 100%;
+  height: 20px;
+  background: #ddd5f5;
+  border: 2px solid #30264c;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progressInner {
+  height: 100%;
+  width: 0%;
+  background: #ffca42;
+  transition: width .15s;
+}
+
 .item {
-  background:var(--panel2);
-  border:1px solid #393451;
-  border-radius:13px;
-  padding:15px;
-}
-.item h3 { margin-bottom:7px; }
-.item p { color:var(--muted); font-size:13px; }
-.item button { width:100%; margin-top:8px; }
-.icon { font-size:35px; }
-.price { color:var(--gold)!important; font-weight:bold; }
-.progress-track {
-  height:13px;
-  background:#34304a;
-  border-radius:20px;
-  overflow:hidden;
-  margin:10px 0;
-}
-.progress-fill {
-  height:100%;
-  width:0%;
-  background:linear-gradient(90deg,#7139dc,#c29aff);
-  border-radius:20px;
-}
-.badge {
-  display:inline-block;
-  padding:4px 9px;
-  background:#493477;
-  border-radius:20px;
-  font-size:11px;
-  color:#e6d6ff;
-}
-.success { color:var(--green); }
-.warning { color:var(--gold); }
-.danger { color:var(--red); }
-footer {
-  text-align:center;
-  color:var(--muted);
-  padding:25px;
-  font-size:12px;
+  background: #eee9ff;
+  border: 2px solid #30264c;
+  border-radius: 14px;
+  padding: 15px;
+  margin: 10px 0;
 }
 
-/* CLICKSTORM SOCIAL + NEW CONTENT UPDATE */
-.hero-banner {
-  padding:24px;
-  margin-bottom:16px;
-  border:1px solid #7650b8;
-  border-radius:16px;
-  background:linear-gradient(120deg,#392064,#20183c 60%,#35204f);
-  box-shadow:0 0 25px #8245ff22;
+.item button {
+  margin-top: 8px;
 }
-.hero-banner h2 { font-size:clamp(23px,4vw,34px); margin:0 0 8px; }
-.hero-banner p { color:#d7c9f2; margin:0; }
-.social-note { padding:12px; border-radius:10px; background:#24203a; color:var(--muted); font-size:13px; margin:12px 0; }
-.social-list { display:grid; gap:9px; }
-.social-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:12px; background:var(--panel2); border:1px solid #393451; border-radius:11px; }
-.social-row button { margin-left:auto; }
-.table-wrap { overflow-x:auto; }
-.leaderboard-table { width:100%; border-collapse:collapse; min-width:420px; }
-.leaderboard-table th,.leaderboard-table td { padding:12px; text-align:left; border-bottom:1px solid #393451; }
-.leaderboard-table th { color:#c5a5ff; }
-.leaderboard-table tr.you { background:#39265c; }
-.form-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.form-row input,.form-row select { flex:1; min-width:150px; margin:6px 0; }
-.form-row button { margin:6px 0; }
 
-[hidden] { display:none!important; }
-@media(max-width:500px) {
-  nav { gap:5px; }
-  .nav-button { padding:9px 10px; font-size:12px; }
-  #coinButton { width:165px; height:165px; font-size:75px; }
+.muted {
+  color: #776c91;
+}
+
+.hidden {
+  display: none;
+}
+
+@media(max-width: 750px) {
+  .sidebar {
+    position: relative;
+    width: 100%;
+    bottom: auto;
+    border-right: none;
+    border-bottom: 4px solid #30264c;
+  }
+
+  .main {
+    margin-left: 0;
+    padding: 12px;
+  }
+
+  .navButton {
+    display: inline-block;
+    width: auto;
+    margin: 4px;
+  }
 }
 </style>
 </head>
 
 <body>
 
-<!-- LOGIN SCREEN -->
-<div id="authScreen">
-  <div class="auth-screen">
-    <h1>⚡ CLICKSTORM ⚡</h1>
-    <h2 id="authTitle">Create Your Account</h2>
-    <p class="muted">Create an account to enter CLICKSTORM.</p>
+<div id="loginScreen">
+  <div class="loginBox">
+    <div class="logo">CLICKSTORM</div>
+    <p>Enter the storm. Become a legend.</p>
 
-    <input id="usernameInput" type="text" maxlength="16"
-      placeholder="Username" autocomplete="username">
+    <input id="usernameInput" placeholder="Username">
+    <input id="passwordInput" type="password" placeholder="Password">
 
-    <input id="passwordInput" type="password"
-      placeholder="Password" autocomplete="new-password">
+    <br><br>
+    <button onclick="login()">LOGIN</button>
+    <button onclick="createAccount()">CREATE ACCOUNT</button>
 
-    <input id="confirmPasswordInput" type="password"
-      placeholder="Confirm password" autocomplete="new-password">
-
-    <button id="authSubmit">CREATE ACCOUNT</button>
-
-    <p id="authMessage" class="auth-error"></p>
-
-    <p id="switchText">Already have an account?</p>
-    <button id="switchButton" onclick="switchAuthMode()">
-      LOG IN INSTEAD
-    </button>
-
-    <p class="auth-note">
-      This demo stores accounts in this browser only.
-      Do not use a password you use for other websites.
-    </p>
+    <p id="loginMessage" class="muted"></p>
   </div>
 </div>
 
-<!-- MAIN GAME -->
-<div id="gameApp" hidden>
+<div id="game">
 
-<header>
-  <h1>⚡ CLICKSTORM ⚡</h1>
-  <p>BETA VERSION 0.6</p>
-  <p>Logged in as: <strong id="loggedInUser"></strong></p>
-</header>
+  <aside class="sidebar">
+    <div class="logo">CLICKSTORM</div>
 
-<nav>
-  <button class="nav-button active" onclick="showPage('home',this)">HOME</button>
-  <button class="nav-button" onclick="showPage('shop',this)">SHOP</button>
-  <button class="nav-button" onclick="showPage('eggs',this)">EGGS</button>
-  <button class="nav-button" onclick="showPage('pets',this)">PETS</button>
-  <button class="nav-button" onclick="showPage('battle',this)">BATTLE</button>
-  <button class="nav-button" onclick="showPage('rebirth',this)">REBIRTH</button>
-  <button class="nav-button" onclick="showPage('quests',this)">QUESTS</button>
-  <button class="nav-button" onclick="showPage('stats',this)">STATS</button>
-  <button class="nav-button" onclick="showPage('friends',this)">FRIENDS</button>
-  <button class="nav-button" onclick="showPage('leaderboard',this)">LEADERBOARD</button>
-  <button class="nav-button" onclick="showPage('trading',this)">PET TRADING</button>
-  <button class="nav-button" onclick="showPage('profile',this)">PROFILE</button>
-  <button class="nav-button" onclick="showPage('settings',this)">SETTINGS</button>
-</nav>
-
-<main>
-
-<section id="home" class="page active">
-  <div class="hero-banner">
-    <h2>⚡ WELCOME TO THE STORM ⚡</h2>
-    <p>Build your coin empire, collect rare pets, climb the leaderboard, and become a CLICKSTORM legend!</p>
-  </div>
-  <div class="panel">
-    <h2>Welcome to CLICKSTORM!</h2>
-    <p class="muted">Click coins, buy upgrades, collect pets, and become a legend.</p>
-
-    <div class="stats-grid">
-      <div class="stat"><span>🪙 COINS</span><strong id="coins">0</strong></div>
-      <div class="stat"><span>⚡ COINS PER SECOND</span><strong id="cps">0</strong></div>
-      <div class="stat"><span>👆 COINS PER CLICK</span><strong id="power">1</strong></div>
-      <div class="stat"><span>🏆 RANK</span><strong id="rank">Beginner</strong></div>
+    <div class="playerCard">
+      <b id="sideUsername">Player</b>
+      <p id="sideRank">Rookie</p>
+      <p>💰 <span id="sideCoins">0</span></p>
+      <p>⚡ <span id="sideCps">0</span>/sec</p>
+      <p>🔄 Rebirths: <span id="sideRebirths">0</span></p>
     </div>
 
-    <div class="coin-area">
-      <button id="coinButton" onclick="clickCoin()">🪙</button>
-      <h3>CLICK TO EARN COINS!</h3>
-      <p class="muted">Every click brings you closer to the top.</p>
-      <button onclick="useFrenzy()">⚡ ACTIVATE FRENZY</button>
-      <p id="frenzyStatus" class="small">5x coins for 15 seconds.</p>
+    <button class="navButton active" onclick="showPage('home',this)">🏠 Home</button>
+    <button class="navButton" onclick="showPage('shop',this)">🛒 Shop</button>
+    <button class="navButton" onclick="showPage('eggs',this)">🥚 Eggs</button>
+    <button class="navButton" onclick="showPage('pets',this)">🐾 Pets</button>
+    <button class="navButton" onclick="showPage('battle',this)">⚔️ Battle</button>
+    <button class="navButton" onclick="showPage('rebirth',this)">🔄 Rebirth</button>
+    <button class="navButton" onclick="showPage('quests',this)">📜 Quests</button>
+    <button class="navButton" onclick="showPage('stats',this)">📊 Stats</button>
+    <button class="navButton" onclick="showPage('settings',this)">⚙️ Settings</button>
+
+    <br>
+    <button onclick="logout()" style="width:100%">LOG OUT</button>
+  </aside>
+
+  <main class="main">
+
+    <div class="topbar">
+      <b>⚡ CLICKSTORM DASHBOARD</b>
+      <span>💰 <span id="topCoins">0</span> coins</span>
     </div>
-  </div>
 
-  <div class="panel">
-    <h3>🏆 Rank Progress</h3>
-    <p id="rankProgressText" class="muted"></p>
-    <div class="progress-track"><div class="progress-fill" id="rankProgress"></div></div>
-  </div>
-</section>
+    <!-- HOME -->
+    <section id="home" class="page">
 
-<section id="shop" class="page">
-  <div class="panel">
-    <h2>🛒 Upgrade Shop</h2>
-    <p class="muted">Buy upgrades to make more coins.</p>
-    <div class="grid" id="upgradeList"></div>
-  </div>
-</section>
+      <div class="panel">
+        <h2>Welcome to CLICKSTORM!</h2>
+        <p>Click the diamond to earn coins. Buy upgrades, collect pets, and become the strongest player.</p>
+      </div>
 
-<section id="eggs" class="page">
-  <div class="panel">
-    <h2>🥚 Pet Eggs</h2>
-    <p class="muted">Open eggs to discover pets with special multipliers.</p>
-    <div class="grid" id="eggList"></div>
-  </div>
-</section>
+      <div class="grid">
+        <div class="stat">
+          <div class="muted">Total Coins</div>
+          <div class="bigNumber" id="homeCoins">0</div>
+        </div>
+        <div class="stat">
+          <div class="muted">Coins Per Second</div>
+          <div class="bigNumber" id="homeCps">0</div>
+        </div>
+        <div class="stat">
+          <div class="muted">Click Power</div>
+          <div class="bigNumber" id="homePower">1</div>
+        </div>
+      </div>
 
-<section id="pets" class="page">
-  <div class="panel">
-    <h2>🐾 Your Pet Collection</h2>
-    <p>Pet multiplier: <strong id="petBoost">x1</strong></p>
-    <div class="grid" id="petList"></div>
-  </div>
-</section>
+      <div class="panel" style="text-align:center;margin-top:20px">
+        <h2>CLICK THE DIAMOND!</h2>
+        <button id="diamond" onclick="clickDiamond()">💎</button>
+        <h3>+<span id="clickValue">1</span> coins per click</h3>
+        <p>Click streak: <b id="streakText">0</b>/<span id="streakGoal">100</span></p>
+        <div class="progressOuter">
+          <div class="progressInner" id="streakBar"></div>
+        </div>
+        <p id="streakMessage">Keep clicking to unlock Frenzy!</p>
+      </div>
 
-<section id="battle" class="page">
-  <div class="panel">
-    <h2>⚔️ Pet Battle Arena</h2>
-    <p class="muted">Challenge a computer-generated opponent.</p>
-    <div class="stats-grid">
-      <div class="stat"><span>YOUR BATTLE POWER</span><strong id="battlePower">0</strong></div>
-      <div class="stat"><span>BATTLES WON</span><strong id="battleWins">0</strong></div>
-    </div>
-    <div class="item">
-      <h3>🎲 Arena Challenge</h3>
-      <p id="battleMessage">Ready to battle?</p>
-      <button onclick="battle()">FIND AN OPPONENT</button>
-    </div>
-  </div>
-</section>
+      <div class="panel">
+        <h2>🔥 FRENZY</h2>
+        <p>Reach a streak of 100 clicks to unlock Frenzy!</p>
+        <p>Frenzy gives you a temporary 5x coin multiplier for 60 seconds.</p>
+        <button id="frenzyButton" class="frenzyButton" onclick="activateFrenzy()" disabled>
+          🔒 FRENZY LOCKED
+        </button>
+        <h3 id="frenzyTimer">60 seconds when activated</h3>
+      </div>
 
-<section id="rebirth" class="page">
-  <div class="panel">
-    <h2>🔄 Rebirth</h2>
-    <p>Start over to receive a permanent coin multiplier.</p>
-    <div class="stats-grid">
-      <div class="stat"><span>REBIRTHS</span><strong id="rebirthCount">0</strong></div>
-      <div class="stat"><span>REBIRTH BOOST</span><strong id="rebirthBoost">x1</strong></div>
-    </div>
-    <p>Next rebirth cost: <strong class="warning" id="rebirthCost">10,000</strong> coins</p>
-    <p class="small">You lose coins and upgrades but keep your pets and lifetime earnings.</p>
-    <button onclick="rebirth()">REBIRTH NOW</button>
-  </div>
-</section>
+    </section>
 
-<section id="quests" class="page">
-  <div class="panel">
-    <h2>📜 Quests & Achievements</h2>
-    <div class="grid" id="questList"></div>
-  </div>
-</section>
+    <!-- SHOP -->
+    <section id="shop" class="page hidden">
+      <div class="panel">
+        <h2>🛒 Upgrade Shop</h2>
+        <p>Spend coins to make every click more powerful.</p>
+        <div id="shopItems"></div>
+      </div>
+    </section>
 
-<section id="stats" class="page">
-  <div class="panel">
-    <h2>📊 Statistics</h2>
-    <div class="stats-grid">
-      <div class="stat"><span>LIFETIME COINS</span><strong id="total">0</strong></div>
-      <div class="stat"><span>TOTAL CLICKS</span><strong id="clicks">0</strong></div>
-      <div class="stat"><span>EGGS OPENED</span><strong id="eggsOpened">0</strong></div>
-      <div class="stat"><span>PETS OWNED</span><strong id="petCount">0</strong></div>
-      <div class="stat"><span>BATTLES WON</span><strong id="statsWins">0</strong></div>
-      <div class="stat"><span>REBIRTHS</span><strong id="statsRebirths">0</strong></div>
-    </div>
-  </div>
-</section>
+    <!-- EGGS -->
+    <section id="eggs" class="page hidden">
+      <div class="panel">
+        <h2>🥚 Pet Eggs</h2>
+        <p>Open eggs to find pets that increase your coin multiplier.</p>
+        <div id="eggItems"></div>
+      </div>
+    </section>
 
-<section id="friends" class="page">
-  <div class="panel">
-    <h2>👥 Friends</h2>
-    <p class="muted">Add players who have created accounts in this same browser.</p>
-    <div class="form-row">
-      <input id="friendUsername" type="text" maxlength="16" placeholder="Enter a player's username">
-      <button onclick="addFriend()">ADD FRIEND</button>
-    </div>
-    <p id="friendMessage" class="small"></p>
-    <div id="friendsList" class="social-list"></div>
-    <div class="social-note">Local demo: friend lists are stored in this browser and do not sync to other devices.</div>
-  </div>
-</section>
+    <!-- PETS -->
+    <section id="pets" class="page hidden">
+      <div class="panel">
+        <h2>🐾 Your Pets</h2>
+        <p>Equip your pets to increase your earnings.</p>
+        <div id="petItems"></div>
+      </div>
+    </section>
 
-<section id="leaderboard" class="page">
-  <div class="panel">
-    <h2>🏆 Local Leaderboard</h2>
-    <p class="muted">Players on this browser, ranked by lifetime coins.</p>
-    <button onclick="renderLeaderboard()">REFRESH LEADERBOARD</button>
-    <div id="leaderboardContent" class="table-wrap" style="margin-top:14px"></div>
-    <div class="social-note">This is a local leaderboard, not a worldwide online leaderboard.</div>
-  </div>
-</section>
+    <!-- BATTLE -->
+    <section id="battle" class="page hidden">
+      <div class="panel">
+        <h2>⚔️ Battle Arena</h2>
+        <p>Fight an opponent to earn coins.</p>
+        <h3>Your Power: <span id="battlePower">0</span></h3>
+        <button onclick="battle()">FIGHT!</button>
+        <p id="battleResult">Ready for battle?</p>
+      </div>
+    </section>
 
-<section id="trading" class="page">
-  <div class="panel">
-    <h2>🔄 Pet Trading</h2>
-    <p class="muted">Send one of your pets to a friend account on this browser.</p>
-    <div class="form-row">
-      <input id="tradeUsername" type="text" maxlength="16" placeholder="Friend's username">
-      <select id="tradePetSelect"><option value="">Choose a pet</option></select>
-      <button onclick="tradePet()">SEND PET</button>
-    </div>
-    <p id="tradeMessage" class="small"></p>
-    <div class="social-note">Only trade with someone you know. A sent pet is removed from your collection and added to the other local account.</div>
-  </div>
-</section>
+    <!-- REBIRTH -->
+    <section id="rebirth" class="page hidden">
+      <div class="panel">
+        <h2>🔄 Rebirth</h2>
+        <p>Start over with a permanent multiplier bonus.</p>
+        <p>Rebirth cost: <b id="rebirthCost">100000</b> coins</p>
+        <p>Current rebirths: <b id="rebirthCount">0</b></p>
+        <button onclick="rebirth()">REBIRTH NOW</button>
+        <p id="rebirthMessage"></p>
+      </div>
+    </section>
 
-<section id="profile" class="page">
-  <div class="panel">
-    <h2>👤 Player Profile</h2>
-    <div class="stats-grid">
-      <div class="stat"><span>USERNAME</span><strong id="profileUsername">-</strong></div>
-      <div class="stat"><span>RANK</span><strong id="profileRank">Beginner</strong></div>
-      <div class="stat"><span>LIFETIME COINS</span><strong id="profileCoins">0</strong></div>
-      <div class="stat"><span>FRIENDS</span><strong id="profileFriends">0</strong></div>
-      <div class="stat"><span>PETS</span><strong id="profilePets">0</strong></div>
-      <div class="stat"><span>REBIRTHS</span><strong id="profileRebirths">0</strong></div>
-    </div>
-    <h3>🎖️ Achievements</h3>
-    <div id="profileBadges" class="social-list"></div>
-  </div>
-</section>
+    <!-- QUESTS -->
+    <section id="quests" class="page hidden">
+      <div class="panel">
+        <h2>📜 Quests</h2>
+        <div id="questItems"></div>
+      </div>
+    </section>
 
-<section id="settings" class="page">
-  <div class="panel">
-    <h2>⚙️ Settings</h2>
-    <p>Logged in as <strong id="settingsUser"></strong></p>
-    <button onclick="saveGame()">💾 SAVE GAME</button>
-    <button onclick="exportSave()">📤 EXPORT SAVE</button>
-    <p id="saveStatus" class="small"></p>
-    <hr style="border-color:#393052;margin:20px 0">
-    <h3>Import Saved Progress</h3>
-    <input type="file" id="importFile" accept=".json,application/json">
-    <button onclick="importSave()">IMPORT SAVE</button>
-    <hr style="border-color:#393052;margin:20px 0">
-    <h3>Log Out</h3>
-    <button onclick="logout()">LOG OUT</button>
-    <hr style="border-color:#393052;margin:20px 0">
-    <h3>Reset Game</h3>
-    <p class="small">This resets the game progress for this account.</p>
-    <button style="background:#a52e4b" onclick="resetGame()">RESET GAME PROGRESS</button>
-  </div>
-</section>
+    <!-- STATS -->
+    <section id="stats" class="page hidden">
+      <div class="panel">
+        <h2>📊 Player Statistics</h2>
+        <p>Username: <b id="statsName"></b></p>
+        <p>Total clicks: <b id="statsClicks">0</b></p>
+        <p>Total coins earned: <b id="statsEarned">0</b></p>
+        <p>Current coins: <b id="statsCoins">0</b></p>
+        <p>Highest streak: <b id="statsStreak">0</b></p>
+        <p>Pets collected: <b id="statsPets">0</b></p>
+        <p>Rebirths: <b id="statsRebirths">0</b></p>
+      </div>
+    </section>
 
-</main>
+    <!-- SETTINGS -->
+    <section id="settings" class="page hidden">
+      <div class="panel">
+        <h2>⚙️ Settings</h2>
+        <button onclick="saveGame()">SAVE GAME</button>
+        <button onclick="exportSave()">EXPORT SAVE</button>
+        <button onclick="resetProgress()">RESET PROGRESS</button>
+        <p class="muted">Your progress is saved in this browser.</p>
+        <p class="muted">This starter version uses local browser accounts, not online multiplayer.</p>
+      </div>
+    </section>
 
-<footer>CLICKSTORM BETA 0.6 · Thanks for playing!</footer>
+  </main>
 </div>
 
 <script>
-"use strict";
-
-// =====================================
-// LOCAL DEMO ACCOUNT SYSTEM
-// =====================================
-
-const ACCOUNT_KEY = "clickstorm-local-accounts-v1";
-const SAVE_PREFIX = "clickstorm-beta-04-save-";
+const STREAK_GOAL = 100;
+const FRENZY_DURATION = 60;
 
 let currentUser = null;
-let authMode = "register";
 
-function $(id) {
-  return document.getElementById(id);
+let state = {
+  coins: 0,
+  totalEarned: 0,
+  clicks: 0,
+  clickPower: 1,
+  cps: 0,
+  upgrades: {},
+  rebirths: 0,
+  pets: [],
+  equippedPets: [],
+  highestStreak: 0,
+  questsClaimed: [],
+  frenzyUnlocked: false,
+  frenzyActive: false,
+  frenzyEnd: 0,
+  clickStreak: 0,
+  lastClick: 0
+};
+
+const upgrades = [
+  {id:"finger",name:"Stronger Finger",description:"+1 click power",base:25,type:"click",amount:1},
+  {id:"glove",name:"Power Glove",description:"+5 click power",base:250,type:"click",amount:5},
+  {id:"robot",name:"Click Robot",description:"+2 coins per second",base:150,type:"cps",amount:2},
+  {id:"factory",name:"Coin Factory",description:"+15 coins per second",base:1500,type:"cps",amount:15},
+  {id:"machine",name:"Storm Machine",description:"+100 coins per second",base:12000,type:"cps",amount:100}
+];
+
+const eggs = [
+  {name:"Basic Egg",cost:500,pets:[
+    {name:"Tiny Cat",mult:1.2,rarity:"Common",chance:55},
+    {name:"Blue Dog",mult:1.5,rarity:"Uncommon",chance:30},
+    {name:"Golden Fox",mult:2,rarity:"Rare",chance:15}
+  ]},
+  {name:"Storm Egg",cost:5000,pets:[
+    {name:"Storm Bunny",mult:2,rarity:"Uncommon",chance:50},
+    {name:"Thunder Wolf",mult:3,rarity:"Rare",chance:35},
+    {name:"Lightning Dragon",mult:5,rarity:"Legendary",chance:15}
+  ]}
+];
+
+function defaultState() {
+  return {
+    coins:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
+    upgrades:{},rebirths:0,pets:[],equippedPets:[],
+    highestStreak:0,questsClaimed:[],
+    frenzyUnlocked:false,frenzyActive:false,frenzyEnd:0,
+    clickStreak:0,lastClick:0
+  };
 }
 
-function accounts() {
-  try {
-    return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "{}");
-  } catch {
-    return {};
-  }
-}
+function login() {
+  const username = document.getElementById("usernameInput").value.trim();
+  const password = document.getElementById("passwordInput").value;
 
-function setAuthMessage(message, success=false) {
-  const el = $("authMessage");
-  el.textContent = message;
-  el.className = success ? "auth-success" : "auth-error";
-}
-
-function switchAuthMode() {
-  authMode = authMode === "register" ? "login" : "register";
-
-  $("authTitle").textContent =
-    authMode === "register" ? "Create Your Account" : "Log In";
-
-  $("authSubmit").textContent =
-    authMode === "register" ? "CREATE ACCOUNT" : "LOG IN";
-
-  $("switchText").textContent =
-    authMode === "register" ? "Already have an account?" : "New to CLICKSTORM?";
-
-  $("switchButton").textContent =
-    authMode === "register" ? "LOG IN INSTEAD" : "CREATE AN ACCOUNT";
-
-  $("confirmPasswordInput").hidden = authMode !== "register";
-  $("passwordInput").value = "";
-  $("confirmPasswordInput").value = "";
-
-  setAuthMessage("");
-}
-
-function hex(bytes) {
-  return Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
-}
-
-function fromHex(value) {
-  return new Uint8Array(value.match(/.{2}/g).map(x => parseInt(x,16)));
-}
-
-async function passwordHash(password, salt) {
-  if (!window.crypto || !crypto.subtle) {
-    throw new Error("Please open the game on an HTTPS website to use login.");
-  }
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
-  );
-
-  const result = await crypto.subtle.deriveBits(
-    {
-      name:"PBKDF2",
-      salt:salt,
-      iterations:150000,
-      hash:"SHA-256"
-    },
-    key,
-    256
-  );
-
-  return hex(new Uint8Array(result));
-}
-
-function validUsername(name) {
-  return /^[a-zA-Z0-9_]{3,16}$/.test(name);
-}
-
-async function registerAccount() {
-  const username = $("usernameInput").value.trim();
-  const password = $("passwordInput").value;
-  const confirm = $("confirmPasswordInput").value;
-
-  if (!validUsername(username)) {
-    setAuthMessage("Username must be 3–16 letters, numbers, or underscores.");
+  if(!username || !password) {
+    loginMessage("Enter a username and password.");
     return;
   }
 
-  if (password.length < 8) {
-    setAuthMessage("Password must be at least 8 characters.");
+  const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
+  const account = accounts[username];
+
+  if(!account || account.password !== password) {
+    loginMessage("Incorrect username or password.");
     return;
   }
 
-  if (password !== confirm) {
-    setAuthMessage("Your passwords do not match.");
-    return;
-  }
-
-  const key = username.toLowerCase();
-  const allAccounts = accounts();
-
-  if (allAccounts[key]) {
-    setAuthMessage("That username already exists. Try logging in.");
-    return;
-  }
-
-  try {
-    $("authSubmit").disabled = true;
-
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const hash = await passwordHash(password,salt);
-
-    allAccounts[key] = {
-      username:username,
-      salt:hex(salt),
-      hash:hash
-    };
-
-    localStorage.setItem(ACCOUNT_KEY,JSON.stringify(allAccounts));
-
-    enterGame(key,username);
-  } catch(error) {
-    setAuthMessage(error.message || "Could not create account.");
-  } finally {
-    $("authSubmit").disabled = false;
-  }
+  currentUser = username;
+  state = Object.assign(defaultState(), account.state || {});
+  startGame();
 }
 
-async function loginAccount() {
-  const username = $("usernameInput").value.trim();
-  const password = $("passwordInput").value;
+function createAccount() {
+  const username = document.getElementById("usernameInput").value.trim();
+  const password = document.getElementById("passwordInput").value;
 
-  if (!username || !password) {
-    setAuthMessage("Enter your username and password.");
+  if(username.length < 3 || password.length < 4) {
+    loginMessage("Username needs 3 characters and password needs 4.");
     return;
   }
 
-  const key = username.toLowerCase();
-  const allAccounts = accounts();
-  const account = allAccounts[key];
+  const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
 
-  if (!account) {
-    setAuthMessage("Account not found. Check your username or create an account.");
+  if(accounts[username]) {
+    loginMessage("That username already exists.");
     return;
   }
 
-  try {
-    $("authSubmit").disabled = true;
+  accounts[username] = {
+    password:password,
+    state:defaultState()
+  };
 
-    const salt = fromHex(account.salt);
-    const hash = await passwordHash(password,salt);
+  localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
 
-    if (hash !== account.hash) {
-      setAuthMessage("Incorrect password.");
-      return;
-    }
-
-    enterGame(key,account.username);
-  } catch(error) {
-    setAuthMessage(error.message || "Could not log in.");
-  } finally {
-    $("authSubmit").disabled = false;
-  }
+  currentUser = username;
+  state = defaultState();
+  startGame();
 }
 
-function enterGame(key,username) {
-  currentUser = key;
-  state = freshState();
-  loadGame();
+function loginMessage(message) {
+  document.getElementById("loginMessage").textContent = message;
+}
 
-  $("loggedInUser").textContent = username;
-  $("settingsUser").textContent = username;
-  $("authScreen").hidden = true;
-  $("gameApp").hidden = false;
+function startGame() {
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("game").style.display = "block";
 
-  render();
-  saveGame();
+  updateAll();
+  renderShop();
+  renderEggs();
+  renderPets();
+  renderQuests();
+
+  if(state.frenzyActive && Date.now() >= state.frenzyEnd) {
+    endFrenzy();
+  }
+
+  setInterval(gameTick,1000);
 }
 
 function logout() {
   saveGame();
   currentUser = null;
-  state = freshState();
-
-  $("gameApp").hidden = true;
-  $("authScreen").hidden = false;
-
-  $("usernameInput").value = "";
-  $("passwordInput").value = "";
-  $("confirmPasswordInput").value = "";
-
-  authMode = "login";
-  switchAuthMode();
-  setAuthMessage("You have logged out.",true);
-}
-
-$("authSubmit").addEventListener("click",() => {
-  if (authMode === "register") registerAccount();
-  else loginAccount();
-});
-
-$("passwordInput").addEventListener("keydown",event => {
-  if(event.key === "Enter") {
-    if(authMode === "login") loginAccount();
-    else $("confirmPasswordInput").focus();
-  }
-});
-
-$("confirmPasswordInput").addEventListener("keydown",event => {
-  if(event.key === "Enter" && authMode === "register") {
-    registerAccount();
-  }
-});
-
-// =====================================
-// GAME DATA
-// =====================================
-
-function freshState() {
-  return {
-    coins:0,
-    total:0,
-    rebirths:0,
-    levels:[0,0,0,0,0,0,0,0],
-    pets:[],
-    clicks:0,
-    eggsOpened:0,
-    battlesWon:0,
-    claims:[],
-    frenzyEndsAt:0,
-    frenzyReadyAt:0
-  };
-}
-
-let state = freshState();
-
-const upgrades = [
-  {name:"Double Click",icon:"👆",description:"+1 coin per click",base:25,amount:1,type:"click"},
-  {name:"Auto Clicker",icon:"🤖",description:"+1 coin every second",base:100,amount:1,type:"cps"},
-  {name:"Coin Factory",icon:"🏭",description:"+5 coins every second",base:500,amount:5,type:"cps"},
-  {name:"Super Factory",icon:"🚀",description:"+25 coins every second",base:2500,amount:25,type:"cps"},
-  {name:"STORM MACHINE",icon:"⚡",description:"+100 coins every second",base:10000,amount:100,type:"cps"},
-  {name:"Lightning Core",icon:"🌩️",description:"+500 coins every second",base:50000,amount:500,type:"cps"},
-  {name:"Galaxy Generator",icon:"🌌",description:"+2,500 coins every second",base:250000,amount:2500,type:"cps"},
-  {name:"Infinite Reactor",icon:"♾️",description:"+10,000 coins every second",base:1500000,amount:10000,type:"cps"}
-];
-
-const eggs = [
-  {name:"Basic Egg",icon:"🥉",price:100,pets:[
-    {icon:"🐶",name:"Puppy",multiplier:1.15,rarity:"Common",weight:45},
-    {icon:"🐱",name:"Kitten",multiplier:1.2,rarity:"Common",weight:35},
-    {icon:"🐰",name:"Bunny",multiplier:1.25,rarity:"Uncommon",weight:15},
-    {icon:"🐸",name:"Frog",multiplier:1.3,rarity:"Rare",weight:5}
-  ]},
-  {name:"Golden Egg",icon:"🥇",price:1000,pets:[
-    {icon:"🦊",name:"Fox",multiplier:1.5,rarity:"Common",weight:40},
-    {icon:"🐼",name:"Panda",multiplier:1.7,rarity:"Uncommon",weight:30},
-    {icon:"🐯",name:"Tiger",multiplier:1.9,rarity:"Rare",weight:20},
-    {icon:"🦄",name:"Unicorn",multiplier:2.1,rarity:"Legendary",weight:10}
-  ]},
-  {name:"Diamond Egg",icon:"💎",price:10000,pets:[
-    {icon:"🐉",name:"Dragon",multiplier:2.5,rarity:"Rare",weight:55},
-    {icon:"👑",name:"Phoenix",multiplier:3,rarity:"Epic",weight:30},
-    {icon:"🌟",name:"Cosmic Pet",multiplier:4,rarity:"Legendary",weight:15}
-  ]},
-  {name:"STORM Egg",icon:"⚡",price:100000,pets:[
-    {icon:"⚡",name:"Storm Beast",multiplier:6,rarity:"Epic",weight:50},
-    {icon:"🌌",name:"Galaxy Dragon",multiplier:8,rarity:"Legendary",weight:35},
-    {icon:"👾",name:"Void Monster",multiplier:10,rarity:"Mythic",weight:15}
-  ]},
-  {name:"Cosmic Egg",icon:"🪐",price:750000,pets:[
-    {icon:"🛸",name:"UFO Buddy",multiplier:12,rarity:"Epic",weight:50},
-    {icon:"☄️",name:"Comet Fox",multiplier:16,rarity:"Legendary",weight:35},
-    {icon:"🌠",name:"Star Titan",multiplier:22,rarity:"Mythic",weight:15}
-  ]},
-  {name:"Ancient Egg",icon:"🏺",price:5000000,pets:[
-    {icon:"🦂",name:"Ancient Scorpion",multiplier:28,rarity:"Epic",weight:50},
-    {icon:"🐲",name:"Elder Dragon",multiplier:40,rarity:"Legendary",weight:35},
-    {icon:"👑",name:"Storm Emperor",multiplier:60,rarity:"Mythic",weight:15}
-  ]}
-];
-
-const ranks = [
-  [0,"Beginner"],
-  [500,"Clicker"],
-  [2500,"Collector"],
-  [10000,"Tycoon"],
-  [100000,"Millionaire"],
-  [1000000,"Storm Master"],
-  [10000000,"LEGEND"]
-];
-
-const quests = [
-  {name:"First Click",description:"Click the coin 10 times.",reward:100,check:s=>s.clicks>=10},
-  {name:"Coin Collector",description:"Earn 1,000 lifetime coins.",reward:250,check:s=>s.total>=1000},
-  {name:"Pet Starter",description:"Open 3 eggs.",reward:500,check:s=>s.eggsOpened>=3},
-  {name:"Pet Collector",description:"Collect 5 pets.",reward:1000,check:s=>s.pets.length>=5},
-  {name:"Battle Winner",description:"Win 3 battles.",reward:1500,check:s=>s.battlesWon>=3},
-  {name:"Storm Legend",description:"Earn 100,000 lifetime coins.",reward:5000,check:s=>s.total>=100000}
-];
-
-// =====================================
-// GAME SAVES
-// =====================================
-
-function saveKey() {
-  return SAVE_PREFIX + currentUser;
+  location.reload();
 }
 
 function saveGame() {
-  if (!currentUser) return;
+  if(!currentUser) return;
 
-  try {
-    localStorage.setItem(saveKey(),JSON.stringify(state));
-    $("saveStatus").textContent = "✓ Progress saved!";
-  } catch(error) {
-    $("saveStatus").textContent = "Could not save game.";
-  }
+  const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
+
+  accounts[currentUser] = {
+    password:accounts[currentUser].password,
+    state:state
+  };
+
+  localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
 }
 
-function loadGame() {
-  if (!currentUser) return;
+function totalMultiplier() {
+  let multiplier = 1 + state.rebirths * 0.5;
 
-  try {
-    const saved = localStorage.getItem(saveKey());
-    if (!saved) return;
-
-    const data = JSON.parse(saved);
-    if (!data || typeof data !== "object") return;
-
-    const defaults = freshState();
-
-    state = {...defaults,...data};
-
-    state.levels = Array.isArray(data.levels)
-      ? defaults.levels.map((_,i)=>Math.max(0,Math.floor(Number(data.levels[i])||0)))
-      : defaults.levels;
-
-    state.pets = Array.isArray(data.pets)
-      ? data.pets.filter(p =>
-          p && typeof p.name === "string" &&
-          typeof p.icon === "string" &&
-          Number.isFinite(Number(p.multiplier)) &&
-          Number(p.multiplier) >= 1
-        )
-      : [];
-
-    state.claims = Array.isArray(data.claims) ? data.claims : [];
-
-    for(const key of ["coins","total","rebirths","clicks","eggsOpened","battlesWon"]) {
-      state[key] = Math.max(0,Number(state[key])||0);
-    }
-  } catch(error) {
-    console.error("Save could not load:",error);
-    state = freshState();
+  for(const petId of state.equippedPets) {
+    const pet = state.pets[petId];
+    if(pet) multiplier *= pet.mult;
   }
+
+  if(state.frenzyActive) multiplier *= 5;
+
+  return multiplier;
+}
+
+function earn(amount) {
+  const gained = Math.floor(amount * totalMultiplier());
+  state.coins += gained;
+  state.totalEarned += gained;
+  return gained;
+}
+
+function clickDiamond() {
+  const now = Date.now();
+
+  if(now - state.lastClick > 2500) {
+    state.clickStreak = 0;
+  }
+
+  state.lastClick = now;
+  state.clickStreak++;
+  state.clicks++;
+
+  state.highestStreak = Math.max(state.highestStreak,state.clickStreak);
+
+  earn(state.clickPower);
+
+  if(state.clickStreak >= STREAK_GOAL && !state.frenzyActive) {
+    state.frenzyUnlocked = true;
+  }
+
+  updateAll();
+}
+
+function activateFrenzy() {
+  if(!state.frenzyUnlocked || state.frenzyActive) return;
+
+  state.frenzyUnlocked = false;
+  state.frenzyActive = true;
+  state.frenzyEnd = Date.now() + FRENZY_DURATION * 1000;
+
+  state.clickStreak = 0;
+  state.lastClick = 0;
+
+  updateAll();
+  saveGame();
+}
+
+function endFrenzy() {
+  state.frenzyActive = false;
+  state.frenzyUnlocked = false;
+  state.frenzyEnd = 0;
+  state.clickStreak = 0;
+  state.lastClick = 0;
+  updateAll();
+}
+
+function gameTick() {
+  if(!currentUser) return;
+
+  if(state.cps > 0) {
+    earn(state.cps);
+  }
+
+  if(state.frenzyActive && Date.now() >= state.frenzyEnd) {
+    endFrenzy();
+  }
+
+  updateAll();
+  saveGame();
+}
+
+function getUpgradeCost(upgrade) {
+  const level = state.upgrades[upgrade.id] || 0;
+  return Math.floor(upgrade.base * Math.pow(1.65,level));
+}
+
+function buyUpgrade(id) {
+  const upgrade = upgrades.find(u => u.id === id);
+  const cost = getUpgradeCost(upgrade);
+
+  if(state.coins < cost) return;
+
+  state.coins -= cost;
+  state.upgrades[id] = (state.upgrades[id] || 0) + 1;
+
+  if(upgrade.type === "click") {
+    state.clickPower += upgrade.amount;
+  } else {
+    state.cps += upgrade.amount;
+  }
+
+  renderShop();
+  updateAll();
+}
+
+function renderShop() {
+  const container = document.getElementById("shopItems");
+  container.innerHTML = "";
+
+  upgrades.forEach(upgrade => {
+    const level = state.upgrades[upgrade.id] || 0;
+    const cost = getUpgradeCost(upgrade);
+
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const title = document.createElement("h3");
+    title.textContent = upgrade.name;
+
+    const description = document.createElement("p");
+    description.textContent = upgrade.description;
+
+    const levelText = document.createElement("p");
+    levelText.textContent = "Level: " + level;
+
+    const button = document.createElement("button");
+    button.textContent = "BUY — " + cost.toLocaleString() + " coins";
+    button.disabled = state.coins < cost;
+    button.onclick = () => buyUpgrade(upgrade.id);
+
+    item.append(title,description,levelText,button);
+    container.appendChild(item);
+  });
+}
+
+function openEgg(index) {
+  const egg = eggs[index];
+
+  if(state.coins < egg.cost) return;
+
+  state.coins -= egg.cost;
+
+  const roll = Math.random() * 100;
+  let total = 0;
+  let chosen = egg.pets[0];
+
+  for(const pet of egg.pets) {
+    total += pet.chance;
+    if(roll <= total) {
+      chosen = pet;
+      break;
+    }
+  }
+
+  state.pets.push({
+    name:chosen.name,
+    mult:chosen.mult,
+    rarity:chosen.rarity
+  });
+
+  alert("You hatched " + chosen.name + "!");
+  renderEggs();
+  renderPets();
+  updateAll();
+}
+
+function renderEggs() {
+  const container = document.getElementById("eggItems");
+  container.innerHTML = "";
+
+  eggs.forEach((egg,index) => {
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const title = document.createElement("h3");
+    title.textContent = "🥚 " + egg.name;
+
+    const cost = document.createElement("p");
+    cost.textContent = "Cost: " + egg.cost.toLocaleString() + " coins";
+
+    const contents = document.createElement("p");
+    contents.textContent = "Possible pets: " + egg.pets.map(p => p.name).join(", ");
+
+    const button = document.createElement("button");
+    button.textContent = "OPEN EGG";
+    button.disabled = state.coins < egg.cost;
+    button.onclick = () => openEgg(index);
+
+    item.append(title,cost,contents,button);
+    container.appendChild(item);
+  });
+}
+
+function equipPet(index) {
+  if(state.equippedPets.includes(index)) {
+    state.equippedPets = state.equippedPets.filter(i => i !== index);
+  } else {
+    if(state.equippedPets.length >= 3) {
+      alert("You can equip up to 3 pets.");
+      return;
+    }
+    state.equippedPets.push(index);
+  }
+
+  renderPets();
+  updateAll();
+}
+
+function renderPets() {
+  const container = document.getElementById("petItems");
+  container.innerHTML = "";
+
+  if(state.pets.length === 0) {
+    container.textContent = "You do not have any pets yet. Visit the Eggs page!";
+    return;
+  }
+
+  state.pets.forEach((pet,index) => {
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const title = document.createElement("h3");
+    title.textContent = "🐾 " + pet.name;
+
+    const info = document.createElement("p");
+    info.textContent = pet.rarity + " • x" + pet.mult + " multiplier";
+
+    const button = document.createElement("button");
+    const equipped = state.equippedPets.includes(index);
+    button.textContent = equipped ? "UNEQUIP" : "EQUIP";
+    button.onclick = () => equipPet(index);
+
+    item.append(title,info,button);
+    container.appendChild(item);
+  });
+}
+
+function getBattlePower() {
+  return Math.floor(
+    10 + state.clickPower * 2 + state.rebirths * 25 +
+    state.equippedPets.reduce((sum,i) => sum + (state.pets[i]?.mult || 1) * 5,0)
+  );
+}
+
+function battle() {
+  const playerPower = getBattlePower();
+  const enemyPower = Math.floor(8 + Math.random() * (playerPower * 1.7 + 20));
+
+  const result = document.getElementById("battleResult");
+
+  if(playerPower >= enemyPower) {
+    const reward = earn(Math.max(100,enemyPower * 25));
+    result.textContent = "🏆 Victory! You earned " + reward.toLocaleString() + " coins!";
+  } else {
+    result.textContent = "You lost this battle. Upgrade your power and try again!";
+  }
+
+  updateAll();
+}
+
+function rebirthCost() {
+  return Math.floor(100000 * Math.pow(5,state.rebirths));
+}
+
+function rebirth() {
+  const cost = rebirthCost();
+
+  if(state.coins < cost) {
+    document.getElementById("rebirthMessage").textContent = "You need more coins!";
+    return;
+  }
+
+  if(!confirm("Are you sure? Your coins and upgrades will reset.")) return;
+
+  state.rebirths++;
+  state.coins = 0;
+  state.clickPower = 1;
+  state.cps = 0;
+  state.upgrades = {};
+  state.clickStreak = 0;
+  state.frenzyUnlocked = false;
+  state.frenzyActive = false;
+  state.frenzyEnd = 0;
+
+  document.getElementById("rebirthMessage").textContent =
+    "Rebirth complete! Your permanent multiplier increased!";
+
+  renderShop();
+  updateAll();
+}
+
+const quests = [
+  {id:"click100",name:"Click 100 times",description:"Reach 100 total clicks.",reward:500,check:()=>state.clicks>=100},
+  {id:"click1000",name:"Click 1,000 times",description:"Reach 1,000 total clicks.",reward:5000,check:()=>state.clicks>=1000},
+  {id:"earn10000",name:"Coin Collector",description:"Earn 10,000 coins total.",reward:1000,check:()=>state.totalEarned>=10000},
+  {id:"streak100",name:"Streak Master",description:"Reach a 100 click streak.",reward:2500,check:()=>state.highestStreak>=100},
+  {id:"pet1",name:"Pet Collector",description:"Collect your first pet.",reward:1000,check:()=>state.pets.length>=1}
+];
+
+function claimQuest(id) {
+  const quest = quests.find(q => q.id === id);
+
+  if(!quest || state.questsClaimed.includes(id) || !quest.check()) return;
+
+  state.questsClaimed.push(id);
+  earn(quest.reward);
+  renderQuests();
+  updateAll();
+}
+
+function renderQuests() {
+  const container = document.getElementById("questItems");
+  container.innerHTML = "";
+
+  quests.forEach(quest => {
+    const completed = quest.check();
+    const claimed = state.questsClaimed.includes(quest.id);
+
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const title = document.createElement("h3");
+    title.textContent = quest.name;
+
+    const description = document.createElement("p");
+    description.textContent = quest.description;
+
+    const reward = document.createElement("p");
+    reward.textContent = "Reward: " + quest.reward + " coins";
+
+    const button = document.createElement("button");
+    button.textContent = claimed ? "CLAIMED" : completed ? "CLAIM REWARD" : "NOT COMPLETE";
+    button.disabled = !completed || claimed;
+    button.onclick = () => claimQuest(quest.id);
+
+    item.append(title,description,reward,button);
+    container.appendChild(item);
+  });
+}
+
+function showPage(page,button) {
+  document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+  document.getElementById(page).classList.remove("hidden");
+
+  document.querySelectorAll(".navButton").forEach(b => b.classList.remove("active"));
+  if(button) button.classList.add("active");
+
+  if(page === "shop") renderShop();
+  if(page === "eggs") renderEggs();
+  if(page === "pets") renderPets();
+  if(page === "quests") renderQuests();
+  updateAll();
+}
+
+function updateAll() {
+  const coins = Math.floor(state.coins);
+  const multiplier = totalMultiplier();
+
+  document.getElementById("sideUsername").textContent = currentUser || "Player";
+  document.getElementById("sideRank").textContent = getRank();
+  document.getElementById("sideCoins").textContent = coins.toLocaleString();
+  document.getElementById("sideCps").textContent = Math.floor(state.cps * multiplier).toLocaleString();
+  document.getElementById("sideRebirths").textContent = state.rebirths;
+
+  document.getElementById("topCoins").textContent = coins.toLocaleString();
+  document.getElementById("homeCoins").textContent = coins.toLocaleString();
+  document.getElementById("homeCps").textContent = Math.floor(state.cps * multiplier).toLocaleString();
+  document.getElementById("homePower").textContent = state.clickPower.toLocaleString();
+  document.getElementById("clickValue").textContent = Math.floor(state.clickPower * multiplier).toLocaleString();
+
+  document.getElementById("streakText").textContent = state.clickStreak;
+  document.getElementById("streakGoal").textContent = STREAK_GOAL;
+  document.getElementById("streakBar").style.width =
+    Math.min(100,state.clickStreak / STREAK_GOAL * 100) + "%";
+
+  const frenzyButton = document.getElementById("frenzyButton");
+
+  if(state.frenzyActive) {
+    const remaining = Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000));
+    frenzyButton.disabled = true;
+    frenzyButton.textContent = "🔥 FRENZY ACTIVE";
+    document.getElementById("frenzyTimer").textContent = remaining + " seconds remaining";
+    document.getElementById("streakMessage").textContent = "Frenzy is active!";
+  } else if(state.frenzyUnlocked) {
+    frenzyButton.disabled = false;
+    frenzyButton.textContent = "🔥 ACTIVATE FRENZY";
+    document.getElementById("frenzyTimer").textContent = "Ready to activate!";
+    document.getElementById("streakMessage").textContent = "FRENZY UNLOCKED!";
+  } else {
+    frenzyButton.disabled = true;
+    frenzyButton.textContent = "🔒 FRENZY LOCKED";
+    document.getElementById("frenzyTimer").textContent = "60 seconds when activated";
+    document.getElementById("streakMessage").textContent = "Keep clicking to unlock Frenzy!";
+  }
+
+  document.getElementById("battlePower").textContent = getBattlePower();
+  document.getElementById("rebirthCost").textContent = rebirthCost().toLocaleString();
+  document.getElementById("rebirthCount").textContent = state.rebirths;
+
+  document.getElementById("statsName").textContent = currentUser;
+  document.getElementById("statsClicks").textContent = state.clicks.toLocaleString();
+  document.getElementById("statsEarned").textContent = state.totalEarned.toLocaleString();
+  document.getElementById("statsCoins").textContent = coins.toLocaleString();
+  document.getElementById("statsStreak").textContent = state.highestStreak;
+  document.getElementById("statsPets").textContent = state.pets.length;
+  document.getElementById("statsRebirths").textContent = state.rebirths;
+
+  renderQuests();
+  renderShop();
+  renderEggs();
+}
+
+function getRank() {
+  if(state.rebirths >= 10) return "Storm Legend";
+  if(state.rebirths >= 5) return "Storm Master";
+  if(state.coins >= 1000000) return "Diamond Champion";
+  if(state.coins >= 100000) return "Elite Clicker";
+  if(state.coins >= 10000) return "Pro Clicker";
+  if(state.coins >= 1000) return "Rising Clicker";
+  return "Rookie";
 }
 
 function exportSave() {
-  if (!currentUser) return;
-
-  const blob = new Blob(
-    [JSON.stringify(state,null,2)],
-    {type:"application/json"}
-  );
-
+  const data = JSON.stringify(state);
+  const blob = new Blob([data],{type:"application/json"});
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = "CLICKSTORM-save.json";
   link.click();
-
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  URL.revokeObjectURL(url);
 }
 
-function importSave() {
-  const file = $("importFile").files[0];
-  if (!file) {
-    alert("Choose a save file first!");
-    return;
-  }
+function resetProgress() {
+  if(!confirm("Are you sure you want to reset all your progress?")) return;
 
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      if (!data || typeof data !== "object" || !Array.isArray(data.levels)) {
-        throw new Error("Invalid save");
-      }
-
-      const defaults = freshState();
-      state = {...defaults,...data};
-
-      state.levels = defaults.levels.map((_,i)=>
-        Math.max(0,Math.floor(Number(data.levels[i])||0))
-      );
-
-      state.pets = Array.isArray(data.pets) ? data.pets : [];
-      state.claims = Array.isArray(data.claims) ? data.claims : [];
-
-      saveGame();
-      render();
-      alert("Save imported!");
-    } catch {
-      alert("That save file is not valid.");
-    }
-  };
-
-  reader.readAsText(file);
-}
-
-function resetGame() {
-  if (!confirm("Reset all game progress for this account?")) return;
-
-  state = freshState();
-
-  if (currentUser) localStorage.removeItem(saveKey());
-
-  render();
-
-  saveGame();
-}
-
-
-// =====================================
-// LOCAL SOCIAL FEATURES (DEMO ONLY)
-// =====================================
-const SOCIAL_KEY = "clickstorm-social-v1";
-function getSocialData() {
-  try { return JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}"); }
-  catch { return {}; }
-}
-function setSocialData(data) { localStorage.setItem(SOCIAL_KEY,JSON.stringify(data)); }
-function getFriends() {
-  const data=getSocialData();
-  return Array.isArray(data[currentUser]) ? data[currentUser] : [];
-}
-function addFriend() {
-  const name=$("friendUsername").value.trim();
-  const key=name.toLowerCase();
-  const all=accounts();
-  const msg=$("friendMessage");
-  if(!name) { msg.textContent="Enter a username first."; return; }
-  if(key===currentUser) { msg.textContent="You cannot add yourself."; return; }
-  if(!all[key]) { msg.textContent="That account is not registered in this browser."; return; }
-  const data=getSocialData();
-  data[currentUser]=Array.isArray(data[currentUser])?data[currentUser]:[];
-  if(data[currentUser].includes(key)) { msg.textContent="That player is already your friend."; return; }
-  data[currentUser].push(key);
-  data[key]=Array.isArray(data[key])?data[key]:[];
-  if(!data[key].includes(currentUser)) data[key].push(currentUser);
-  setSocialData(data);
-  $("friendUsername").value="";
-  msg.textContent="Friend added!";
-  renderSocial();
-}
-function removeFriend(key) {
-  const data=getSocialData();
-  data[currentUser]=(data[currentUser]||[]).filter(x=>x!==key);
-  data[key]=(data[key]||[]).filter(x=>x!==currentUser);
-  setSocialData(data);
-  renderSocial();
-}
-function readPlayerSave(key) {
-  try { return JSON.parse(localStorage.getItem(SAVE_PREFIX+key) || "null"); }
-  catch { return null; }
-}
-function renderFriends() {
-  const list=$("friendsList");
-  const friends=getFriends();
-  if(!friends.length) { list.innerHTML='<div class="item">No friends yet. Add a username above.</div>'; return; }
-  list.innerHTML=friends.map(key=>{
-    const acct=accounts()[key];
-    const save=readPlayerSave(key)||freshState();
-    return `<div class="social-row"><span>👤 <strong>${escapeHTML(acct?.username||key)}</strong><br><small class="muted">${escapeHTML(getRankFromTotal(save.total||0))} · ${fmt(save.total||0)} lifetime coins</small></span><button onclick="removeFriend('${key}')">REMOVE</button></div>`;
-  }).join("");
-}
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
-function getRankFromTotal(total) {
-  let rank="Beginner";
-  for(const [required,name] of ranks) if(Number(total)>=required) rank=name;
-  return rank;
-}
-function renderLeaderboard() {
-  const all=accounts();
-  const rows=Object.keys(all).map(key=>{
-    const save=key===currentUser ? state : (readPlayerSave(key)||freshState());
-    return {key,name:all[key].username||key,total:Number(save.total)||0,rebirths:Number(save.rebirths)||0};
-  }).sort((a,b)=>b.total-a.total);
-  if(!rows.length) { $("leaderboardContent").innerHTML="No players yet."; return; }
-  $("leaderboardContent").innerHTML='<table class="leaderboard-table"><thead><tr><th>#</th><th>Player</th><th>Rank</th><th>Lifetime Coins</th></tr></thead><tbody>'+rows.map((r,i)=>`<tr class="${r.key===currentUser?'you':''}"><td>${i+1}</td><td>${escapeHTML(r.name)} ${r.key===currentUser?'(YOU)':''}</td><td>${getRankFromTotal(r.total)}</td><td>${fmt(r.total)}</td></tr>`).join("")+'</tbody></table>';
-}
-function renderTradeSelect() {
-  const select=$("tradePetSelect");
-  if(!select) return;
-  select.innerHTML='<option value="">Choose a pet</option>'+state.pets.map((pet,i)=>`<option value="${i}">${escapeHTML(pet.icon+' '+pet.name+' (x'+pet.multiplier+')')}</option>`).join("");
-}
-function tradePet() {
-  const target=$("tradeUsername").value.trim().toLowerCase();
-  const index=Number($("tradePetSelect").value);
-  const msg=$("tradeMessage");
-  const all=accounts();
-  if(!target || !all[target]) { msg.textContent="Enter an existing account username from this browser."; return; }
-  if(target===currentUser) { msg.textContent="You cannot trade with yourself."; return; }
-  if(!getFriends().includes(target)) { msg.textContent="Add this player as a friend before trading."; return; }
-  if(!Number.isInteger(index)||index<0||index>=state.pets.length) { msg.textContent="Choose a pet first."; return; }
-  const targetState=readPlayerSave(target)||freshState();
-  const pet=state.pets.splice(index,1)[0];
-  targetState.pets=Array.isArray(targetState.pets)?targetState.pets:[];
-  targetState.pets.push(pet);
-  localStorage.setItem(SAVE_PREFIX+target,JSON.stringify(targetState));
-  saveGame(); render(); renderTradeSelect();
-  msg.textContent="Pet sent to "+(all[target].username||target)+"!";
-}
-function renderProfile() {
-  const acct=accounts()[currentUser];
-  $("profileUsername").textContent=acct?.username||currentUser;
-  $("profileRank").textContent=getRank();
-  $("profileCoins").textContent=fmt(state.total);
-  $("profileFriends").textContent=getFriends().length;
-  $("profilePets").textContent=state.pets.length;
-  $("profileRebirths").textContent=state.rebirths;
-  const badges=[];
-  if(state.clicks>=1) badges.push("👆 First Click");
-  if(state.total>=1000) badges.push("🪙 Coin Collector");
-  if(state.pets.length>=1) badges.push("🐾 Pet Owner");
-  if(state.battlesWon>=1) badges.push("⚔️ Arena Winner");
-  if(state.rebirths>=1) badges.push("🔄 Reborn");
-  if(state.total>=1000000) badges.push("🌟 Millionaire");
-  $("profileBadges").innerHTML=badges.length?badges.map(b=>`<div class="social-row">${b}</div>`).join(""):'<div class="item">No badges yet. Keep playing to unlock achievements!</div>';
-}
-function renderSocial() {
-  renderFriends(); renderLeaderboard(); renderTradeSelect(); renderProfile();
-}
-
-// =====================================
-// GAME CALCULATIONS
-// =====================================
-
-function fmt(n) {
-  if (!Number.isFinite(n)) return "0";
-  if (n>=1e15) return (n/1e15).toFixed(2)+"Q";
-  if (n>=1e12) return (n/1e12).toFixed(2)+"T";
-  if (n>=1e9) return (n/1e9).toFixed(2)+"B";
-  if (n>=1e6) return (n/1e6).toFixed(2)+"M";
-  if (n>=1e3) return (n/1e3).toFixed(2)+"K";
-  return Math.floor(n).toLocaleString();
-}
-
-function petBoost() {
-  return state.pets.reduce((value,pet)=>value*pet.multiplier,1);
-}
-
-function rebirthMultiplier() {
-  return Math.pow(2,state.rebirths);
-}
-
-function frenzyMultiplier() {
-  return Date.now()<state.frenzyEndsAt ? 5 : 1;
-}
-
-function totalMultiplier() {
-  return petBoost()*rebirthMultiplier()*frenzyMultiplier();
-}
-
-function clickPower() {
-  return 1+state.levels[0];
-}
-
-function coinsPerSecond() {
-  return upgrades.slice(1).reduce(
-    (total,upgrade,index)=>total+state.levels[index+1]*upgrade.amount,0
-  );
-}
-
-function earn(amount) {
-  if (!Number.isFinite(amount) || amount<=0) return;
-  state.coins+=amount;
-  state.total+=amount;
-}
-
-// =====================================
-// CLICKING AND UPGRADES
-// =====================================
-
-function clickCoin() {
-  earn(clickPower()*totalMultiplier());
-  state.clicks++;
-  render();
-}
-
-function upgradePrice(index) {
-  const upgrade=upgrades[index];
-  return Math.floor(upgrade.base*Math.pow(1.5,state.levels[index]));
-}
-
-function buyUpgrade(index) {
-  const upgrade=upgrades[index];
-  if (!upgrade) return;
-
-  const price=upgradePrice(index);
-
-  if (state.coins<price) {
-    alert("Not enough coins!");
-    return;
-  }
-
-  state.coins-=price;
-  state.levels[index]++;
-  render();
-  saveGame();
-}
-
-// =====================================
-// EGGS AND PETS
-// =====================================
-
-function choosePet(list) {
-  const totalWeight=list.reduce((sum,p)=>sum+p.weight,0);
-  let roll=Math.random()*totalWeight;
-
-  for(const pet of list) {
-    roll-=pet.weight;
-    if(roll<=0) return pet;
-  }
-
-  return list[list.length-1];
-}
-
-function openEgg(index) {
-  const egg=eggs[index];
-  if(!egg) return;
-
-  if(state.coins<egg.price) {
-    alert("Not enough coins!");
-    return;
-  }
-
-  state.coins-=egg.price;
-
-  const pet=choosePet(egg.pets);
-
-  state.pets.push({
-    name:pet.name,
-    icon:pet.icon,
-    multiplier:pet.multiplier,
-    rarity:pet.rarity
-  });
-
-  state.eggsOpened++;
-
-  alert("You got "+pet.icon+" "+pet.name+
-    "! Rarity: "+pet.rarity+
-    " | Multiplier: x"+pet.multiplier);
-
-  render();
-  saveGame();
-}
-
-// =====================================
-// FRENZY
-// =====================================
-
-function useFrenzy() {
-  const now=Date.now();
-
-  if(now<state.frenzyReadyAt) {
-    alert("Frenzy is still cooling down!");
-    return;
-  }
-
-  state.frenzyEndsAt=now+15000;
-  state.frenzyReadyAt=now+60000;
-
-  render();
-  saveGame();
-}
-
-// =====================================
-// BATTLES
-// =====================================
-
-function getBattlePower() {
-  const petPower=state.pets.reduce(
-    (sum,pet)=>sum+Math.log2(pet.multiplier+1)*10+5,0
-  );
-
-  return Math.floor(10+petPower+state.rebirths*25);
-}
-
-function battle() {
-  const playerPower=getBattlePower();
-  const enemyPower=Math.floor(8+Math.random()*(playerPower*1.7+20));
-
-  if(playerPower>=enemyPower) {
-    const reward=Math.max(100,enemyPower*25)*totalMultiplier();
-
-    earn(reward);
-    state.battlesWon++;
-
-    $("battleMessage").innerHTML=
-      '<span class="success">🏆 YOU WON!</span><br>'+
-      "Your power: "+playerPower+
-      "<br>Opponent power: "+enemyPower+
-      "<br>Reward: "+fmt(reward)+" coins";
-  } else {
-    $("battleMessage").innerHTML=
-      '<span class="danger">The opponent won!</span><br>'+
-      "Your power: "+playerPower+
-      "<br>Opponent power: "+enemyPower+
-      "<br>Collect more pets and try again!";
-  }
-
-  render();
-  saveGame();
-}
-
-// =====================================
-// REBIRTH
-// =====================================
-
-function rebirthCost() {
-  return 10000*Math.pow(5,state.rebirths);
-}
-
-function rebirth() {
-  const cost=rebirthCost();
-
-  if(state.coins<cost) {
-    alert("You need "+fmt(cost)+" coins!");
-    return;
-  }
-
-  if(!confirm("Rebirth now? You keep your pets.")) return;
-
-  state.coins=0;
-  state.levels=[0,0,0,0,0,0,0,0];
-  state.rebirths++;
-
-  render();
+  state = defaultState();
   saveGame();
 
-  alert("Rebirth complete! Your multiplier is now x"+fmt(rebirthMultiplier()));
-}
-
-// =====================================
-// RANKS
-// =====================================
-
-function getRank() {
-  let rank="Beginner";
-
-  for(const [required,name] of ranks) {
-    if(state.total>=required) rank=name;
-  }
-
-  return rank;
-}
-
-function getRankProgress() {
-  let current=ranks[0];
-  let next=null;
-
-  for(let i=0;i<ranks.length;i++) {
-    if(state.total>=ranks[i][0]) current=ranks[i];
-    else {
-      next=ranks[i];
-      break;
-    }
-  }
-
-  if(!next) {
-    return {text:"You reached the highest rank: LEGEND!",percent:100};
-  }
-
-  const percent=(state.total-current[0])/(next[0]-current[0]);
-
-  return {
-    text:current[1]+" → "+next[1]+" ("+
-      fmt(state.total)+" / "+fmt(next[0])+")",
-    percent:Math.max(0,Math.min(100,percent*100))
-  };
-}
-
-// =====================================
-// QUESTS
-// =====================================
-
-function claimQuest(index) {
-  const quest=quests[index];
-  if(!quest || state.claims.includes(index)) return;
-
-  if(!quest.check(state)) {
-    alert("Quest not completed yet!");
-    return;
-  }
-
-  state.claims.push(index);
-  earn(quest.reward);
-
-  alert("Quest reward: "+fmt(quest.reward)+" coins!");
-
-  render();
-  saveGame();
-}
-
-// =====================================
-// NAVIGATION
-// =====================================
-
-function showPage(id,button) {
-  document.querySelectorAll(".page").forEach(page=>{
-    page.classList.remove("active");
-  });
-
-  $(id).classList.add("active");
-
-  document.querySelectorAll(".nav-button").forEach(nav=>{
-    nav.classList.remove("active");
-  });
-
-  if(button) button.classList.add("active");
-}
-
-// =====================================
-// GAME DISPLAY
-// =====================================
-
-function renderUpgrades() {
-  $("upgradeList").innerHTML=upgrades.map((upgrade,i)=>{
-    const price=upgradePrice(i);
-
-    return `
-      <div class="item">
-        <div class="icon">${upgrade.icon}</div>
-        <h3>${upgrade.name}</h3>
-        <p>${upgrade.description}</p>
-        <p>Level: <strong>${state.levels[i]}</strong></p>
-        <p class="price">Price: ${fmt(price)} coins</p>
-        <button onclick="buyUpgrade(${i})" ${state.coins<price?"disabled":""}>
-          BUY UPGRADE
-        </button>
-      </div>`;
-  }).join("");
-}
-
-function renderEggs() {
-  $("eggList").innerHTML=eggs.map((egg,i)=>`
-    <div class="item">
-      <div class="icon">${egg.icon}</div>
-      <h3>${egg.name}</h3>
-      <p>Discover a new pet!</p>
-      <p class="price">${fmt(egg.price)} coins</p>
-      <button onclick="openEgg(${i})" ${state.coins<egg.price?"disabled":""}>
-        OPEN EGG
-      </button>
-    </div>
-  `).join("");
-}
-
-function renderPets() {
-  if(state.pets.length===0) {
-    $("petList").innerHTML=
-      '<div class="item">No pets yet! Open an egg to find one.</div>';
-  } else {
-    $("petList").innerHTML=state.pets.map(pet=>`
-      <div class="item" style="text-align:center">
-        <div class="icon">${pet.icon}</div>
-        <h3>${pet.name}</h3>
-        <span class="badge">${pet.rarity||"Pet"}</span>
-        <p>Multiplier: <strong>x${pet.multiplier}</strong></p>
-      </div>
-    `).join("");
-  }
-
-  $("petBoost").textContent="x"+fmt(petBoost());
-}
-
-function renderQuests() {
-  $("questList").innerHTML=quests.map((quest,i)=>{
-    const complete=quest.check(state);
-    const claimed=state.claims.includes(i);
-
-    return `
-      <div class="item">
-        <h3>${claimed?"✅":"📜"} ${quest.name}</h3>
-        <p>${quest.description}</p>
-        <p class="price">Reward: ${fmt(quest.reward)} coins</p>
-        <button onclick="claimQuest(${i})" ${!complete||claimed?"disabled":""}>
-          ${claimed?"CLAIMED":complete?"CLAIM REWARD":"INCOMPLETE"}
-        </button>
-      </div>`;
-  }).join("");
-}
-
-function render() {
-  if(!currentUser) return;
-
-  const boost=totalMultiplier();
-
-  $("coins").textContent=fmt(state.coins);
-  $("cps").textContent=fmt(coinsPerSecond()*boost);
-  $("power").textContent=fmt(clickPower()*boost);
-  $("rank").textContent=getRank();
-
-  $("total").textContent=fmt(state.total);
-  $("clicks").textContent=fmt(state.clicks);
-  $("eggsOpened").textContent=fmt(state.eggsOpened);
-  $("petCount").textContent=fmt(state.pets.length);
-  $("battleWins").textContent=fmt(state.battlesWon);
-  $("statsWins").textContent=fmt(state.battlesWon);
-  $("statsRebirths").textContent=fmt(state.rebirths);
-
-  $("rebirthCount").textContent=fmt(state.rebirths);
-  $("rebirthBoost").textContent="x"+fmt(rebirthMultiplier());
-  $("rebirthCost").textContent=fmt(rebirthCost());
-
-  $("battlePower").textContent=fmt(getBattlePower());
-
-  const progress=getRankProgress();
-  $("rankProgressText").textContent=progress.text;
-  $("rankProgress").style.width=progress.percent+"%";
-
-  if(Date.now()<state.frenzyEndsAt) {
-    const remaining=Math.ceil((state.frenzyEndsAt-Date.now())/1000);
-    $("frenzyStatus").textContent="⚡ FRENZY ACTIVE! "+remaining+" seconds left!";
-  } else if(Date.now()<state.frenzyReadyAt) {
-    const remaining=Math.ceil((state.frenzyReadyAt-Date.now())/1000);
-    $("frenzyStatus").textContent="Frenzy cooldown: "+remaining+" seconds.";
-  } else {
-    $("frenzyStatus").textContent="Frenzy ready! 5x coins for 15 seconds.";
-  }
-
-  renderUpgrades();
+  renderShop();
   renderEggs();
   renderPets();
   renderQuests();
-  renderSocial();
+  updateAll();
 }
 
-// =====================================
-// AUTOMATIC COINS AND AUTOSAVE
-// =====================================
-
-setInterval(()=>{
-  if(!currentUser) return;
-
-  const production=coinsPerSecond()*totalMultiplier();
-
-  if(production>0) earn(production);
-
-  render();
-},1000);
-
-setInterval(()=>{
-  if(currentUser) saveGame();
-},10000);
-
+window.addEventListener("beforeunload",saveGame);
 </script>
 
 </body>
