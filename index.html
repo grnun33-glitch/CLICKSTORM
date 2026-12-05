@@ -1326,3 +1326,14 @@ function clickBOLTS() {
 
   updateAll();
 }
+// Save when the player leaves or switches tabs
+window.addEventListener("beforeunload", saveGame);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    saveGame();
+  }
+});
+
+// Save every 5 seconds
+setInterval(saveGame, 5000);
