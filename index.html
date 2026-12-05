@@ -1,10 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CLICKSTORM</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#eee9ff;color:#30264c}
@@ -12,7 +12,7 @@ button{cursor:pointer;border:3px solid #30264c;border-radius:12px;padding:12px 1
 button:hover{transform:translateY(-2px)}
 button:active{transform:translateY(3px);box-shadow:none}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
+input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px;color:#30264c}
 #loginScreen{min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
 .loginBox{background:white;padding:35px;border:4px solid #30264c;border-radius:22px;width:350px;max-width:100%;text-align:center;box-shadow:8px 8px 0 #30264c}
 .logo{font-size:35px;font-weight:1000;color:#7652d6;letter-spacing:2px}
@@ -36,15 +36,13 @@ input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px
 .frenzyButton{width:100%;background:#ffb83e;font-size:18px}
 .progressOuter{width:100%;height:20px;background:#ddd5f5;border:2px solid #30264c;border-radius:20px;overflow:hidden}
 .progressInner{height:100%;width:0%;background:#ffca42;transition:width .15s}
-.item{background:#eee9ff;border:2px solid #30264c;border-radius:14px;padding:15px;margin:10px 0}
+.item,.adminItem{background:#eee9ff;border:2px solid #30264c;border-radius:14px;padding:15px;margin:10px 0;overflow-wrap:anywhere}
 .item button{margin-top:8px}
 .muted{color:#776c91}
 .hidden{display:none!important}
 .musicButton{background:#d9cbff}
 .roleBadge{display:inline-block;padding:5px 9px;border:2px solid #30264c;border-radius:8px;background:#ffdc52;color:#30264c;font-weight:bold;font-size:12px}
-.adminItem{background:#eee9ff;border:2px solid #30264c;border-radius:12px;padding:14px;margin:10px 0}
-.adminItem select{max-width:150px}
-.adminActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.adminActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .dangerButton{background:#ff9292}
 .goodButton{background:#a7edb4}
 .chatNotice{background:#fff3c4;border:2px solid #30264c;border-radius:12px;padding:12px;margin-bottom:15px}
@@ -60,19 +58,14 @@ input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px
 .chatEmpty{text-align:center;color:#776c91;padding:35px 10px}
 .chatMessage.thunderBot{background:#fff3c4;border:2px solid #d69b00}
 .chatMessage.thunderBot .chatMessageHeader b{color:#a36b00}
+.coinPopup{position:fixed;color:#e7a900;font-size:22px;font-weight:bold;pointer-events:none;animation:coinPop .7s forwards;z-index:10}
+@keyframes coinPop{0%{opacity:0;transform:translateY(15px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-45px) scale(1.2)}}
 @keyframes BOLTSBounce{0%{transform:scale(1)}35%{transform:scale(1.3) rotate(-8deg)}65%{transform:scale(.9) rotate(8deg)}100%{transform:scale(1)}}
 #BOLTS.clicked{animation:BOLTSBounce .3s ease}
 @keyframes BOLTSGlow{0%,100%{filter:drop-shadow(0 0 5px #8e65ff)}50%{filter:drop-shadow(0 0 25px #55eaff)}}
-@keyframes coinPop{0%{opacity:0;transform:translateY(15px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-45px) scale(1.2)}}
-.coinPopup{position:fixed;color:#e7a900;font-size:22px;font-weight:bold;pointer-events:none;animation:coinPop .7s forwards;z-index:10}
-@media(max-width:750px){
-.sidebar{position:relative;width:100%;bottom:auto;border-right:none;border-bottom:4px solid #30264c}
-.main{margin-left:0;padding:12px}
-.navButton{display:inline-block;width:auto;margin:4px}
-}
+@media(max-width:750px){.sidebar{position:relative;width:100%;bottom:auto;border-right:none;border-bottom:4px solid #30264c}.main{margin-left:0;padding:12px}.navButton{display:inline-block;width:auto;margin:4px}}
 </style>
 </head>
-
 <body>
 
 <div id="loginScreen">
@@ -89,2355 +82,850 @@ input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px
 </div>
 
 <div id="game">
-  <aside class="sidebar">
-    <div class="logo">CLICKSTORM</div>
-    <div class="playerCard">
-      <b id="sideUsername">Player</b>
-      <p id="sideRank">Rookie</p>
-      <p>Role: <span id="sideRole" class="roleBadge">Player</span></p>
-      <p>⚡ <span id="sideBolts">0</span></p>
-      <p>⚡ <span id="sideCps">0</span>/sec</p>
-      <p>🔄 Rebirths: <span id="sideRebirths">0</span></p>
-    </div>
+<aside class="sidebar">
+  <div class="logo">CLICKSTORM</div>
+  <div class="playerCard">
+    <b id="sideUsername">Player</b>
+    <p id="sideRank">Rookie</p>
+    <p>Role: <span id="sideRole" class="roleBadge">Player</span></p>
+    <p>⚡ <span id="sideBolts">0</span></p>
+    <p>⚡ <span id="sideCps">0</span>/sec</p>
+    <p>🔄 Rebirths: <span id="sideRebirths">0</span></p>
+  </div>
+  <button class="navButton active" onclick="showPage('home',this)">🏠 Home</button>
+  <button class="navButton" onclick="showPage('shop',this)">⬆️ Upgrades</button>
+  <button class="navButton" onclick="showPage('eggs',this)">🎁 Packs</button>
+  <button class="navButton" onclick="showPage('pets',this)">🐾 Pets</button>
+  <button class="navButton" onclick="showPage('battle',this)">⚔️ Battle</button>
+  <button class="navButton" onclick="showPage('rebirth',this)">🔄 Rebirth</button>
+  <button class="navButton" onclick="showPage('quests',this)">📜 Quests</button>
+  <button class="navButton" onclick="showPage('stats',this)">📊 Stats</button>
+  <button class="navButton" onclick="showPage('chat',this)">💬 Chat</button>
+  <button class="navButton" onclick="showPage('settings',this)">⚙️ Settings</button>
+  <button id="navAdmin" class="navButton hidden" onclick="showPage('adminPanel',this)">🛡️ Admin Panel</button>
+  <button id="navOwner" class="navButton hidden" onclick="showPage('ownerPanel',this)">👑 Owner Panel</button>
+  <br><button onclick="logout()" style="width:100%">LOG OUT</button>
+</aside>
 
-    <button class="navButton active" onclick="showPage('home',this)">🏠 Home</button>
-    <button class="navButton" onclick="showPage('shop',this)">⬆️ Upgrades</button>
-    <button class="navButton" onclick="showPage('eggs',this)">🎁 Packs</button>
-    <button class="navButton" onclick="showPage('pets',this)">🐾 Pets</button>
-    <button class="navButton" onclick="showPage('battle',this)">⚔️ Battle</button>
-    <button class="navButton" onclick="showPage('rebirth',this)">🔄 Rebirth</button>
-    <button class="navButton" onclick="showPage('quests',this)">📜 Quests</button>
-    <button class="navButton" onclick="showPage('stats',this)">📊 Stats</button>
-    <button class="navButton" onclick="showPage('chat',this)">💬 Chat</button>
-    <button class="navButton" onclick="showPage('settings',this)">⚙️ Settings</button>
+<main class="main">
+<div class="topbar"><b>⚡ CLICKSTORM DASHBOARD</b><span>⚡ <span id="topBolts">0</span> Bolts</span></div>
 
-    <button id="navAdmin" class="navButton hidden" onclick="showPage('adminPanel',this)">🛡️ Admin Panel</button>
-    <button id="navOwner" class="navButton hidden" onclick="showPage('ownerPanel',this)">👑 Owner Panel</button>
+<section id="home" class="page">
+  <div class="panel"><h2>Welcome to CLICKSTORM!</h2><p>Click the lightning bolt to earn Bolts. Buy upgrades, collect pets, and become the strongest player.</p></div>
+  <div class="grid">
+    <div class="stat"><div class="muted">Total Bolts</div><div class="bigNumber" id="homeBolts">0</div></div>
+    <div class="stat"><div class="muted">Bolts Per Second</div><div class="bigNumber" id="homeCps">0</div></div>
+    <div class="stat"><div class="muted">Click Power</div><div class="bigNumber" id="homePower">1</div></div>
+  </div>
+  <div class="panel" style="text-align:center;margin-top:20px">
+    <h2>CLICK THE BOLTS!</h2><button id="BOLTS" onclick="clickBOLTS()">⚡</button>
+    <h3>+<span id="clickValue">1</span> Bolts per click</h3>
+    <p>Click streak: <b id="streakText">0</b>/<span id="streakGoal">100</span></p>
+    <div class="progressOuter"><div class="progressInner" id="streakBar"></div></div>
+    <p id="streakMessage">Keep clicking to unlock Frenzy!</p>
+  </div>
+  <div class="panel"><h2>🔥 FRENZY</h2><p>Reach a streak of 100 clicks to unlock Frenzy!</p><p>Frenzy gives you a temporary 5x Bolts multiplier for 60 seconds.</p><button id="frenzyButton" class="frenzyButton" onclick="activateFrenzy()" disabled>🔒 FRENZY LOCKED</button><h3 id="frenzyTimer">60 seconds when activated</h3></div>
+</section>
 
-    <br>
-    <button onclick="logout()" style="width:100%">LOG OUT</button>
-  </aside>
+<section id="shop" class="page hidden"><div class="panel"><h2>⬆️ Upgrade Shop</h2><p>Spend Bolts to make every click more powerful.</p><div id="shopItems"></div></div></section>
+<section id="eggs" class="page hidden"><div class="panel"><h2>🎁 Pet Packs</h2><p>Open packs to find pets that earn Bolts automatically!</p><div id="eggItems"></div></div></section>
+<section id="pets" class="page hidden"><div class="panel"><h2>🐾 Your Pets</h2><p>All your pets automatically earn Bolts every second. You do not need to equip them!</p><h3>Total Pet Income: <span id="petCpsDisplay">0</span> Bolts/sec</h3><div id="petItems"></div></div></section>
+<section id="battle" class="page hidden"><div class="panel"><h2>⚔️ Battle Arena</h2><p>Fight an opponent to earn Bolts.</p><h3>Your Power: <span id="battlePower">0</span></h3><button onclick="battle()">FIGHT!</button><p id="battleResult">Ready for battle?</p></div></section>
+<section id="rebirth" class="page hidden"><div class="panel"><h2>🔄 Rebirth</h2><p>Start over with a permanent multiplier bonus.</p><p>Rebirth cost: <b id="rebirthCost">100000</b> Bolts</p><p>Current rebirths: <b id="rebirthCount">0</b></p><button onclick="rebirth()">REBIRTH NOW</button><p id="rebirthMessage"></p></div></section>
+<section id="quests" class="page hidden"><div class="panel"><h2>📜 Quests</h2><div id="questItems"></div></div></section>
+<section id="stats" class="page hidden"><div class="panel"><h2>📊 Player Statistics</h2><p>Username: <b id="statsName"></b></p><p>Total clicks: <b id="statsClicks">0</b></p><p>Total Bolts earned: <b id="statsEarned">0</b></p><p>Current Bolts: <b id="statsBolts">0</b></p><p>Highest streak: <b id="statsStreak">0</b></p><p>Pets collected: <b id="statsPets">0</b></p><p>Rebirths: <b id="statsRebirths">0</b></p></div></section>
 
-  <main class="main">
-    <div class="topbar">
-      <b>⚡ CLICKSTORM DASHBOARD</b>
-      <span>⚡ <span id="topBolts">0</span> Bolts</span>
-    </div>
+<section id="chat" class="page hidden"><div class="panel">
+  <h2>💬 CLICKSTORM Chat</h2>
+  <div class="chatNotice"><b>🚧 Local Preview Mode</b><p>This chat is saved only in this browser. It is not connected to online multiplayer.</p></div>
+  <div id="chatMessages" class="chatMessages"><div class="chatEmpty">No messages yet. Start the conversation!</div></div>
+  <form class="chatComposer" onsubmit="sendChatMessage(event)"><input id="chatInput" type="text" maxlength="300" placeholder="Type a message..." autocomplete="off" required><button type="submit">SEND ⚡</button></form>
+  <p class="muted">Messages are limited to 300 characters.</p>
+</div></section>
 
-    <section id="home" class="page">
-      <div class="panel">
-        <h2>Welcome to CLICKSTORM!</h2>
-        <p>Click the lightning bolt to earn Bolts. Buy upgrades, collect pets, and become the strongest player.</p>
-      </div>
-      <div class="grid">
-        <div class="stat"><div class="muted">Total Bolts</div><div class="bigNumber" id="homeBolts">0</div></div>
-        <div class="stat"><div class="muted">Bolts Per Second</div><div class="bigNumber" id="homeCps">0</div></div>
-        <div class="stat"><div class="muted">Click Power</div><div class="bigNumber" id="homePower">1</div></div>
-      </div>
-      <div class="panel" style="text-align:center;margin-top:20px">
-        <h2>CLICK THE BOLTS!</h2>
-        <button id="BOLTS" onclick="clickBOLTS()">⚡</button>
-        <h3>+<span id="clickValue">1</span> Bolts per click</h3>
-        <p>Click streak: <b id="streakText">0</b>/<span id="streakGoal">100</span></p>
-        <div class="progressOuter"><div class="progressInner" id="streakBar"></div></div>
-        <p id="streakMessage">Keep clicking to unlock Frenzy!</p>
-      </div>
-      <div class="panel">
-        <h2>🔥 FRENZY</h2>
-        <p>Reach a streak of 100 clicks to unlock Frenzy!</p>
-        <p>Frenzy gives you a temporary 5x Bolts multiplier for 60 seconds.</p>
-        <button id="frenzyButton" class="frenzyButton" onclick="activateFrenzy()" disabled>🔒 FRENZY LOCKED</button>
-        <h3 id="frenzyTimer">60 seconds when activated</h3>
-      </div>
-    </section>
+<section id="settings" class="page hidden"><div class="panel">
+  <h2>⚙️ Settings</h2>
+  <button onclick="saveGame()">💾 SAVE GAME</button>
+  <button onclick="exportSave()">EXPORT SAVE</button>
+  <button onclick="resetProgress()">RESET PROGRESS</button>
+  <hr><h3>🗑️ Account Management</h3>
+  <button class="dangerButton" onclick="deleteAccount()">DELETE ACCOUNT</button>
+  <p class="muted">Permanently deletes your account and its progress from this browser.</p>
+  <hr><h3>🎵 Background Music</h3><p>Chill lo-fi, ambient sounds, and retro-style melodies.</p>
+  <button id="musicButton" class="musicButton" onclick="toggleMusic()">🎵 MUSIC: OFF</button>
+  <hr><p class="muted">Progress is saved in this browser and does not automatically transfer to another device.</p>
+</div></section>
 
-    <section id="shop" class="page hidden">
-      <div class="panel"><h2>⬆️ Upgrade Shop</h2><p>Spend Bolts to make every click more powerful.</p><div id="shopItems"></div></div>
-    </section>
-
-    <section id="eggs" class="page hidden">
-      <div class="panel"><h2>🎁 Pet Packs</h2><p>Open packs to find pets that earn Bolts automatically!</p><div id="eggItems"></div></div>
-    </section>
-
-    <section id="pets" class="page hidden">
-      <div class="panel">
-        <h2>🐾 Your Pets</h2>
-        <p>All your pets automatically earn Bolts every second. You do not need to equip them!</p>
-        <h3>Total Pet Income: <span id="petCpsDisplay">0</span> Bolts/sec</h3>
-        <div id="petItems"></div>
-      </div>
-    </section>
-
-    <section id="battle" class="page hidden">
-      <div class="panel">
-        <h2>⚔️ Battle Arena</h2><p>Fight an opponent to earn Bolts.</p>
-        <h3>Your Power: <span id="battlePower">0</span></h3>
-        <button onclick="battle()">FIGHT!</button>
-        <p id="battleResult">Ready for battle?</p>
-      </div>
-    </section>
-
-    <section id="rebirth" class="page hidden">
-      <div class="panel">
-        <h2>🔄 Rebirth</h2><p>Start over with a permanent multiplier bonus.</p>
-        <p>Rebirth cost: <b id="rebirthCost">100000</b> Bolts</p>
-        <p>Current rebirths: <b id="rebirthCount">0</b></p>
-        <button onclick="rebirth()">REBIRTH NOW</button>
-        <p id="rebirthMessage"></p>
-      </div>
-    </section>
-
-    <section id="quests" class="page hidden">
-      <div class="panel"><h2>📜 Quests</h2><div id="questItems"></div></div>
-    </section>
-
-    <section id="stats" class="page hidden">
-      <div class="panel">
-        <h2>📊 Player Statistics</h2>
-        <p>Username: <b id="statsName"></b></p>
-        <p>Total clicks: <b id="statsClicks">0</b></p>
-        <p>Total Bolts earned: <b id="statsEarned">0</b></p>
-        <p>Current Bolts: <b id="statsBolts">0</b></p>
-        <p>Highest streak: <b id="statsStreak">0</b></p>
-        <p>Pets collected: <b id="statsPets">0</b></p>
-        <p>Rebirths: <b id="statsRebirths">0</b></p>
-      </div>
-    </section>
-
-    <section id="chat" class="page hidden">
-      <div class="panel">
-        <h2>💬 CLICKSTORM Chat</h2>
-        <div class="chatNotice">
-          <b>🚧 Local Preview Mode</b>
-          <p>This chat is not connected to Firebase yet. Messages are saved only in this browser and will not appear on other players' devices.</p>
-        </div>
-        <div id="chatMessages" class="chatMessages">
-          <div class="chatEmpty">No messages yet. Start the conversation!</div>
-        </div>
-        <form class="chatComposer" onsubmit="sendChatMessage(event)">
-          <input id="chatInput" type="text" maxlength="300" placeholder="Type a message..." autocomplete="off" required>
-          <button type="submit">SEND ⚡</button>
-        </form>
-        <p class="muted">Messages are limited to 300 characters.</p>
-      </div>
-    </section>
-
-    <section id="settings" class="page hidden">
-      <div class="panel">
-        <h2>⚙️ Settings</h2>
-        <button onclick="saveGame()">💾 SAVE GAME</button>
-        <button onclick="exportSave()">EXPORT SAVE</button>
-        <button onclick="resetProgress()">RESET PROGRESS</button>
-        <hr>
-        <h3>🗑️ Account Management</h3>
-        <button class="dangerButton" onclick="deleteAccount()">DELETE ACCOUNT</button>
-        <p class="muted">Permanently deletes your account and its progress from this browser. This cannot be undone.</p>
-        <hr>
-        <h3>🎵 Background Music</h3>
-        <p>Chill lo-fi, ambient sounds, and retro-style melodies.</p>
-        <button id="musicButton" class="musicButton" onclick="toggleMusic()">🎵 MUSIC: OFF</button>
-        <p class="muted">Music starts when you turn it on. Your browser may require a click before audio can play.</p>
-        <hr>
-        <p class="muted">Your progress is saved in this browser. It does not automatically transfer to another device.</p>
-        <p class="muted">This version uses local browser accounts, not online multiplayer.</p>
-      </div>
-    </section>
-
-    <section id="adminPanel" class="page hidden">
-      <div class="panel">
-        <h2>🛡️ Admin Panel</h2>
-        <p>Welcome to the CLICKSTORM Admin Panel.</p>
-        <p>You can view player accounts and their roles here.</p>
-        <p><b>Admin permissions:</b> View players only. Admins cannot ban, unban, promote, or demote anyone.</p>
-        <div id="adminPlayerList"></div>
-      </div>
-    </section>
-
-    <section id="ownerPanel" class="page hidden">
-      <div class="panel">
-        <h2>👑 Owner Panel</h2>
-        <p>Manage player roles and account access.</p>
-        <p><b>Owner permissions:</b> Promote players to Admin, demote Admins, and ban or unban accounts.</p>
-        <div id="ownerPlayerList"></div>
-      </div>
-    </section>
-  </main>
+<section id="adminPanel" class="page hidden"><div class="panel"><h2>🛡️ Admin Panel</h2><p>Staff dashboard and player management.</p><div id="adminPlayerList"></div></div></section>
+<section id="ownerPanel" class="page hidden"><div class="panel"><h2>👑 Owner Panel</h2><p>Advanced game and staff management.</p><div id="ownerPlayerList"></div></div></section>
+</main>
 </div>
 
 <script>
-const STREAK_GOAL = 100;
-const FRENZY_DURATION = 60;
-const SAVE_VERSION = 3;
-const ADMIN_USERNAME = "ThunderCore26";
-const CHAT_STORAGE_KEY = "clickstorm_chat_messages";
-const CHAT_MAX_MESSAGES = 100;
+"use strict";
 
-let currentUser = null;
-let gameTimer = null;
-let saveTimer = null;
-let state = defaultState();
+const STREAK_GOAL=100,FRENZY_DURATION=60,SAVE_VERSION=3;
+const ADMIN_USERNAME="ThunderCore26";
+const CHAT_STORAGE_KEY="clickstorm_chat_messages";
+const CHAT_MAX_MESSAGES=100;
+const CS_LOG_KEY="clickstorm_staff_logs";
+const CS_SETTINGS_KEY="clickstorm_staff_settings";
 
-function defaultState(){
-  return {
-    Bolts:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
-    upgrades:{},rebirths:0,pets:[],equippedPets:[],
-    highestStreak:0,questsClaimed:[],
-    frenzyUnlocked:false,frenzyActive:false,frenzyEnd:0,
-    clickStreak:0,lastClick:0
-  };
-}
-
-// PET INCOME SETTINGS
-// Every owned pet earns Bolts automatically.
-const PET_INCOME = {
-  Common:1,
-  Uncommon:3,
-  Rare:8,
-  Epic:20,
-  Legendary:50,
-  Mystical:125,
-  Celestial:300,
-  Divine:600,
-  Transcendent:1000
+const CS_TIERS={
+  1:"Trial Admin",2:"Junior Admin",3:"Moderator",4:"Senior Moderator",
+  5:"Head Moderator",6:"Junior Administrator",7:"Senior Administrator",
+  8:"Head Administrator",9:"Executive Admin",10:"Co-Owner"
 };
 
-function getPetCps(){
-  return state.pets.reduce((total,pet)=>{
-    return total + (PET_INCOME[pet.rarity] || 1);
-  },0);
-}
+const PET_INCOME={
+  Common:1,Uncommon:3,Rare:8,Epic:20,Legendary:50,
+  Mystical:125,Celestial:300,Divine:600,Transcendent:1000
+};
 
-// ACCOUNT AND ROLE MANAGEMENT
+let currentUser=null,gameTimer=null,saveTimer=null,state=defaultState();
+let audioContext=null,musicPlaying=false,musicTimer=null,musicStep=0;
+let csPlayerSearch="";
+
+function defaultState(){
+  return {Bolts:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
+    upgrades:{},rebirths:0,pets:[],equippedPets:[],highestStreak:0,
+    questsClaimed:[],frenzyUnlocked:false,frenzyActive:false,
+    frenzyEnd:0,clickStreak:0,lastClick:0};
+}
 
 function getAccounts(){
-  try{
-    return JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
-  }catch(error){
-    console.error("Could not read CLICKSTORM accounts:",error);
-    return {};
-  }
+  try{return JSON.parse(localStorage.getItem("clickstorm_accounts")||"{}")}
+  catch(e){return {}}
 }
-
-function saveAccounts(accounts){
-  localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
-}
-
-function isAdminUsername(username){
-  return String(username).toLowerCase() === ADMIN_USERNAME.toLowerCase();
-}
-
-function getPlayerRole(username){
-  const accounts = getAccounts();
-  return accounts[username]?.role || "Player";
-}
+function saveAccounts(accounts){localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts))}
+function isAdminUsername(username){return String(username).toLowerCase()===ADMIN_USERNAME.toLowerCase()}
 
 function normalizeAccountRoles(accounts){
   Object.keys(accounts).forEach(username=>{
-    const account = accounts[username];
-    if(!account || typeof account !== "object") return;
-
+    const a=accounts[username];
+    if(!a||typeof a!=="object")return;
     if(isAdminUsername(username)){
-      account.role = "Owner";
-      account.banned = false;
-    }else{
-      if(account.role === "Owner") account.role = "Player";
-      if(!["Player","Admin"].includes(account.role)) account.role = "Player";
-      if(typeof account.banned !== "boolean") account.banned = false;
+      a.role="Owner";a.adminTier=0;a.banned=false;
+      return;
     }
+    let tier=Number(a.adminTier)||0;
+    if(a.role==="Co-Owner"||tier===10){a.role="Co-Owner";a.adminTier=10}
+    else if(a.role==="Admin"||tier>=1){
+      a.adminTier=Math.min(9,Math.max(1,tier||1));a.role="Admin";
+    }else{a.role="Player";a.adminTier=0}
+    if(typeof a.banned!=="boolean")a.banned=false;
+    if(!Array.isArray(a.warnings))a.warnings=[];
+    if(!Array.isArray(a.moderationNotes))a.moderationNotes=[];
   });
   return accounts;
 }
-
-function updateRoleUI(){
-  if(!currentUser) return;
-  const role = getPlayerRole(currentUser);
-  document.getElementById("sideRole").textContent = role;
-  document.getElementById("navAdmin").classList.toggle("hidden",role !== "Admin" && role !== "Owner");
-  document.getElementById("navOwner").classList.toggle("hidden",role !== "Owner");
-  renderAdminPanel();
-  renderOwnerPanel();
+function getPlayerRole(username){return normalizeAccountRoles(getAccounts())[username]?.role||"Player"}
+function csAccounts(){return normalizeAccountRoles(getAccounts())}
+function csSaveAccounts(a){saveAccounts(a)}
+function csRole(username){return csAccounts()[username]?.role||"Player"}
+function csTier(username){return Number(csAccounts()[username]?.adminTier)||0}
+function csIsOwner(username){return isAdminUsername(username)||csRole(username)==="Owner"}
+function csIsCoOwner(username){return csRole(username)==="Co-Owner"}
+function csIsStaff(username){return csIsOwner(username)||csIsCoOwner(username)||csTier(username)>=1}
+function csLevel(username){if(csIsOwner(username))return 99;if(csIsCoOwner(username))return 10;return csTier(username)}
+function csRoleName(username){
+  if(csIsOwner(username))return "Owner";
+  if(csIsCoOwner(username))return "Tier 10 - Co-Owner";
+  const t=csTier(username);
+  return t>0?"Tier "+t+" - "+CS_TIERS[t]:"Player";
 }
+function csCan(permission){
+  if(!currentUser)return false;
+  const level=csLevel(currentUser);
+  const required={view:1,announce:1,warn:2,mute:3,kick:4,tempban:5,manageJunior:6,permanentban:7,events:8,staff:9,owner:99};
+  return level>=(required[permission]||999);
+}
+function csCanManage(target){
+  if(!currentUser||!target||target===currentUser)return false;
+  if(csIsOwner(currentUser))return !csIsOwner(target);
+  if(csIsCoOwner(currentUser))return !csIsOwner(target)&&!csIsCoOwner(target);
+  const mine=csLevel(currentUser),theirs=csLevel(target);
+  if(theirs===0)return mine>=2;
+  return mine>=6&&theirs<mine&&!csIsOwner(target)&&!csIsCoOwner(target);
+}
+function csCanManageStaff(target){
+  if(!currentUser||!target||target===currentUser)return false;
+  if(csIsOwner(currentUser))return !csIsOwner(target);
+  if(csIsCoOwner(currentUser))return !csIsOwner(target)&&!csIsCoOwner(target);
+  return csCan("manageJunior")&&csLevel(target)>0&&csLevel(target)<csLevel(currentUser);
+}
+function csNormalize(){
+  const a=normalizeAccountRoles(getAccounts());
+  saveAccounts(a);
+  return a;
+}
+function loginMessage(message){document.getElementById("loginMessage").textContent=message}
 
 function login(){
-  const username = document.getElementById("usernameInput").value.trim();
-  const password = document.getElementById("passwordInput").value;
-
-  if(!username || !password){
-    loginMessage("Enter a username and password.");
-    return;
+  const username=document.getElementById("usernameInput").value.trim();
+  const password=document.getElementById("passwordInput").value;
+  if(!username||!password){loginMessage("Enter a username and password.");return}
+  const accounts=csNormalize(),a=accounts[username];
+  if(!a||a.password!==password){loginMessage("Incorrect username or password.");return}
+  if(a.banned&&a.banUntil&&Date.now()>=a.banUntil){
+    a.banned=false;a.banUntil=0;a.banReason="";saveAccounts(accounts);
   }
-
-  let accounts = getAccounts();
-  let account = accounts[username];
-
-  if(!account || account.password !== password){
-    loginMessage("Incorrect username or password.");
-    return;
+  if(a.banned){loginMessage("This account is banned. Reason: "+(a.banReason||"Not provided"));return}
+  if(a.kickedUntil>Date.now()){loginMessage("You were kicked. Try again later.");return}
+  if(csSettings().maintenance&&!isAdminUsername(username)){
+    loginMessage("CLICKSTORM is currently in maintenance mode.");return;
   }
-
-  accounts = normalizeAccountRoles(accounts);
-  saveAccounts(accounts);
-  account = accounts[username];
-
-  if(account.banned){
-    loginMessage("This account has been banned. Contact the game Owner.");
-    return;
-  }
-
-  currentUser = username;
-  state = loadPlayerSave(account.state);
-  startGame();
-  saveGame();
+  currentUser=username;state=loadPlayerSave(a.state);startGame();saveGame();
 }
 
 function createAccount(){
-  const username = document.getElementById("usernameInput").value.trim();
-  const password = document.getElementById("passwordInput").value;
-
-  if(username.length < 3 || password.length < 4){
-    loginMessage("Username needs 3 characters and password needs 4.");
-    return;
+  const username=document.getElementById("usernameInput").value.trim();
+  const password=document.getElementById("passwordInput").value;
+  if(username.length<3||password.length<4){loginMessage("Username needs 3 characters and password needs 4.");return}
+  if(csSettings().maintenance&&!isAdminUsername(username)){loginMessage("New accounts are temporarily disabled during maintenance.");return}
+  const accounts=csNormalize();
+  if(Object.keys(accounts).some(n=>n.toLowerCase()===username.toLowerCase())){
+    loginMessage("That username already exists.");return;
   }
-
-  const accounts = normalizeAccountRoles(getAccounts());
-  const usernameExists = Object.keys(accounts).some(
-    existing=>existing.toLowerCase() === username.toLowerCase()
-  );
-
-  if(usernameExists){
-    loginMessage("That username already exists.");
-    return;
-  }
-
-  accounts[username] = {
-    password:password,
-    state:defaultState(),
-    saveVersion:SAVE_VERSION,
-    role:isAdminUsername(username) ? "Owner" : "Player",
-    banned:false
-  };
-
-  saveAccounts(accounts);
-  currentUser = username;
-  state = defaultState();
-  startGame();
-  saveGame();
+  accounts[username]={password,state:defaultState(),saveVersion:SAVE_VERSION,
+    role:isAdminUsername(username)?"Owner":"Player",adminTier:0,banned:false,warnings:[],moderationNotes:[]};
+  saveAccounts(accounts);currentUser=username;state=defaultState();startGame();saveGame();
 }
-
-function loginMessage(message){
-  document.getElementById("loginMessage").textContent = message;
-}
-
-// CHAT STORAGE AND MESSAGES
-
-function getChatMessages(){
-  try{
-    const messages = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]");
-    return Array.isArray(messages) ? messages : [];
-  }catch(error){
-    console.error("Could not load chat messages:",error);
-    return [];
-  }
-}
-
-function saveChatMessages(messages){
-  try{
-    localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(messages.slice(-CHAT_MAX_MESSAGES)));
-  }catch(error){
-    alert("Could not save this message in your browser.");
-  }
-}
-
-function renderChat(){
-  const container = document.getElementById("chatMessages");
-  if(!container) return;
-
-  const messages = getChatMessages();
-  container.innerHTML = "";
-
-  if(messages.length === 0){
-    const empty = document.createElement("div");
-    empty.className = "chatEmpty";
-    empty.textContent = "No messages yet. Start the conversation!";
-    container.appendChild(empty);
-    return;
-  }
-
-  messages.forEach(message=>{
-    const bubble = document.createElement("div");
-    bubble.className = "chatMessage";
-
-    if(message.username === currentUser){
-      bubble.classList.add("mine");
-    }
-
-    if(message.bot || message.username === "Thunder_Bot"){
-      bubble.classList.add("thunderBot");
-    }
-
-    const header = document.createElement("div");
-    header.className = "chatMessageHeader";
-
-    const username = document.createElement("b");
-    username.textContent = message.username || "Player";
-
-    const timestamp = document.createElement("small");
-    const date = new Date(message.time);
-    timestamp.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
-
-    const text = document.createElement("p");
-    text.className = "chatMessageText";
-    text.textContent = message.text || "";
-
-    header.append(username,timestamp);
-    bubble.append(header,text);
-    container.appendChild(bubble);
-  });
-
-  container.scrollTop = container.scrollHeight;
-}
-
-function sendChatMessage(event){
-  event.preventDefault();
-
-  if(!currentUser){
-    alert("Log in to use chat.");
-    return;
-  }
-
-  const input = document.getElementById("chatInput");
-  const messageText = input.value.trim();
-  if(!messageText) return;
-
-  const messages = getChatMessages();
-  messages.push({
-    username:currentUser,
-    text:messageText.slice(0,300),
-    time:Date.now()
-  });
-
-  saveChatMessages(messages);
-  input.value = "";
-  renderChat();
-}
-
-// THUNDER_BOT RARITY ANNOUNCEMENTS
-
-function getRarityLevel(rarity){
-  const rarityLevels = {
-    Common:1,
-    Uncommon:2,
-    Rare:3,
-    Legendary:4,
-    Mystical:5,
-    Celestial:6,
-    Divine:7,
-    Transcendent:8
-  };
-
-  return rarityLevels[rarity] || 0;
-}
-
-function announceRareHatch(pet,packName){
-  if(getRarityLevel(pet.rarity) < getRarityLevel("Mystical")){
-    return;
-  }
-
-  const messages = getChatMessages();
-
-  messages.push({
-    username:"Thunder_Bot",
-    text:"⚡ HUGE HATCH! @" + currentUser +
-      " just hatched a " + pet.rarity + " " +
-      pet.name + " from the " + packName + "! 🎉",
-    time:Date.now(),
-    bot:true
-  });
-
-  saveChatMessages(messages);
-  renderChat();
-}
-
-// ADMIN PANEL — VIEW ONLY
-
-function renderAdminPanel(){
-  const container = document.getElementById("adminPlayerList");
-  if(!container) return;
-  container.innerHTML = "";
-
-  if(!currentUser) return;
-  const role = getPlayerRole(currentUser);
-  if(role !== "Admin" && role !== "Owner") return;
-
-  const accounts = normalizeAccountRoles(getAccounts());
-  saveAccounts(accounts);
-
-  const usernames = Object.keys(accounts);
-  if(usernames.length === 0){
-    container.textContent = "No players found.";
-    return;
-  }
-
-  usernames.forEach(username=>{
-    const account = accounts[username];
-    const item = document.createElement("div");
-    item.className = "adminItem";
-
-    const name = document.createElement("b");
-    name.textContent = username;
-
-    const details = document.createElement("p");
-    details.textContent = "Role: " + account.role +
-      " | Status: " + (account.banned ? "Banned" : "Active");
-
-    item.append(name,details);
-    container.appendChild(item);
-  });
-}
-
-// OWNER PANEL — FULL ROLE CONTROL
-
-function renderOwnerPanel(){
-  const container = document.getElementById("ownerPlayerList");
-  if(!container) return;
-  container.innerHTML = "";
-
-  if(!currentUser || getPlayerRole(currentUser) !== "Owner") return;
-
-  const accounts = normalizeAccountRoles(getAccounts());
-  saveAccounts(accounts);
-
-  Object.keys(accounts).forEach(username=>{
-    const account = accounts[username];
-    const item = document.createElement("div");
-    item.className = "adminItem";
-
-    const name = document.createElement("b");
-    name.textContent = username;
-
-    const details = document.createElement("p");
-    details.textContent = "Current role: " + account.role +
-      " | Status: " + (account.banned ? "Banned" : "Active");
-
-    item.append(name,details);
-
-    if(isAdminUsername(username) || account.role === "Owner"){
-      const protectedText = document.createElement("p");
-      protectedText.className = "muted";
-      protectedText.textContent = "Protected Owner account — role and ban controls are disabled.";
-      item.appendChild(protectedText);
-      container.appendChild(item);
-      return;
-    }
-
-    const actions = document.createElement("div");
-    actions.className = "adminActions";
-
-    const roleSelect = document.createElement("select");
-    roleSelect.innerHTML = '<option value="Player">Player</option><option value="Admin">Admin</option>';
-    roleSelect.value = account.role === "Admin" ? "Admin" : "Player";
-
-    const roleButton = document.createElement("button");
-    roleButton.textContent = "UPDATE ROLE";
-    roleButton.onclick = ()=>changePlayerRole(username,roleSelect.value);
-
-    const banButton = document.createElement("button");
-    banButton.className = account.banned ? "goodButton" : "dangerButton";
-    banButton.textContent = account.banned ? "UNBAN PLAYER" : "BAN PLAYER";
-    banButton.onclick = ()=>togglePlayerBan(username);
-
-    actions.append(roleSelect,roleButton,banButton);
-    item.appendChild(actions);
-    container.appendChild(item);
-  });
-}
-
-function changePlayerRole(username,newRole){
-  if(!currentUser || getPlayerRole(currentUser) !== "Owner"){
-    alert("Only the Owner can change player roles.");
-    return;
-  }
-
-  if(!["Player","Admin"].includes(newRole)){
-    alert("That role is not allowed.");
-    return;
-  }
-
-  if(isAdminUsername(username)){
-    alert("You cannot change the Owner account's role.");
-    return;
-  }
-
-  const accounts = normalizeAccountRoles(getAccounts());
-  const account = accounts[username];
-
-  if(!account || account.role === "Owner"){
-    alert("This account cannot be changed.");
-    return;
-  }
-
-  account.role = newRole;
-  saveAccounts(accounts);
-  renderAdminPanel();
-  renderOwnerPanel();
-  updateRoleUI();
-  alert(username + " is now " + newRole + ".");
-}
-
-function togglePlayerBan(username){
-  if(!currentUser || getPlayerRole(currentUser) !== "Owner"){
-    alert("Only the Owner can ban or unban players.");
-    return;
-  }
-
-  if(isAdminUsername(username)){
-    alert("You cannot ban the Owner account.");
-    return;
-  }
-
-  const accounts = normalizeAccountRoles(getAccounts());
-  const account = accounts[username];
-
-  if(!account || account.role === "Owner"){
-    alert("The Owner account cannot be banned.");
-    return;
-  }
-
-  if(account.banned){
-    if(!confirm("Unban " + username + "?")) return;
-    account.banned = false;
-  }else{
-    if(!confirm("Ban " + username + "? They will not be able to log in.")) return;
-    account.banned = true;
-  }
-
-  saveAccounts(accounts);
-  renderAdminPanel();
-  renderOwnerPanel();
-}
-
-// SAVE LOADING AND MIGRATION
 
 function loadPlayerSave(saved){
-  const loaded = Object.assign(defaultState(),saved || {});
-
-  if(saved && saved.Bolts === undefined && saved.coins !== undefined){
-    loaded.Bolts = saved.coins;
-  }
-
-  loaded.Bolts = Number(loaded.Bolts) || 0;
-  loaded.totalEarned = Number(loaded.totalEarned) || 0;
-  loaded.clicks = Number(loaded.clicks) || 0;
-  loaded.clickPower = Number(loaded.clickPower) || 1;
-  loaded.cps = Number(loaded.cps) || 0;
-  loaded.rebirths = Number(loaded.rebirths) || 0;
-  loaded.upgrades = loaded.upgrades || {};
-  loaded.pets = Array.isArray(loaded.pets) ? loaded.pets : [];
-  loaded.equippedPets = Array.isArray(loaded.equippedPets) ? loaded.equippedPets : [];
-  loaded.questsClaimed = Array.isArray(loaded.questsClaimed) ? loaded.questsClaimed : [];
-  return loaded;
+  const s=Object.assign(defaultState(),saved||{});
+  if(saved&&saved.Bolts===undefined&&saved.coins!==undefined)s.Bolts=s.coins;
+  s.Bolts=Number(s.Bolts)||0;s.totalEarned=Number(s.totalEarned)||0;
+  s.clicks=Number(s.clicks)||0;s.clickPower=Number(s.clickPower)||1;
+  s.cps=Number(s.cps)||0;s.rebirths=Number(s.rebirths)||0;
+  s.upgrades=s.upgrades||{};s.pets=Array.isArray(s.pets)?s.pets:[];
+  s.equippedPets=Array.isArray(s.equippedPets)?s.equippedPets:[];
+  s.questsClaimed=Array.isArray(s.questsClaimed)?s.questsClaimed:[];
+  return s;
 }
 
-const upgrades = [
+function startGame(){
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("game").style.display="block";
+  if(state.frenzyActive&&Date.now()>=state.frenzyEnd){state.frenzyActive=false;state.frenzyEnd=0}
+  updateRoleUI();updateAll();renderShop();renderEggs();renderPets();renderQuests();renderChat();
+  stopTimers();
+  gameTimer=setInterval(gameTick,1000);
+  saveTimer=setInterval(saveGame,5000);
+}
+function stopTimers(){if(gameTimer)clearInterval(gameTimer);if(saveTimer)clearInterval(saveTimer);gameTimer=saveTimer=null}
+function logout(){saveGame();stopTimers();stopMusic();currentUser=null;location.reload()}
+function saveGame(){
+  if(!currentUser)return;
+  try{
+    const a=getAccounts();if(!a[currentUser])return;
+    a[currentUser]={...a[currentUser],saveVersion:SAVE_VERSION,state:state};
+    saveAccounts(a);localStorage.setItem("clickstorm_last_save",Date.now());
+  }catch(e){console.error("Save failed",e)}
+}
+function getPetCps(){return state.pets.reduce((sum,p)=>sum+(PET_INCOME[p.rarity]||1),0)}
+
+function csSettings(){
+  try{return JSON.parse(localStorage.getItem(CS_SETTINGS_KEY)||"{}")}catch(e){return {}}
+}
+function csSaveSettings(s){localStorage.setItem(CS_SETTINGS_KEY,JSON.stringify(s))}
+function csLogs(){
+  try{return JSON.parse(localStorage.getItem(CS_LOG_KEY)||"[]")}catch(e){return []}
+}
+function csLog(action,target,details){
+  const logs=csLogs();
+  logs.push({by:currentUser||"System",action,target:target||"-",details:details||"",time:Date.now()});
+  localStorage.setItem(CS_LOG_KEY,JSON.stringify(logs.slice(-300)));
+}
+
+function updateRoleUI(){
+  if(!currentUser)return;
+  csNormalize();
+  document.getElementById("sideRole").textContent=csRoleName(currentUser);
+  document.getElementById("navAdmin").classList.toggle("hidden",!csIsStaff(currentUser));
+  document.getElementById("navOwner").classList.toggle("hidden",!csIsOwner(currentUser)&&!csIsCoOwner(currentUser));
+  renderAdminPanel();renderOwnerPanel();
+}
+
+const upgrades=[
   {id:"finger",name:"Stronger Finger",description:"+1 click power",base:25,type:"click",amount:1},
   {id:"glove",name:"Power Glove",description:"+5 click power",base:250,type:"click",amount:5},
   {id:"robot",name:"Click Robot",description:"+2 Bolts per second",base:150,type:"cps",amount:2},
   {id:"factory",name:"Coin Factory",description:"+15 Bolts per second",base:1500,type:"cps",amount:15},
   {id:"machine",name:"Storm Machine",description:"+100 Bolts per second",base:12000,type:"cps",amount:100}
 ];
-
-const eggs = [
+const eggs=[
   {name:"Basic Pack",cost:500,pets:[
     {name:"Tiny Cat",mult:1.2,rarity:"Common",chance:55},
     {name:"Blue Dog",mult:1.5,rarity:"Uncommon",chance:30},
-    {name:"Golden Fox",mult:2,rarity:"Rare",chance:15}
-  ]},
+    {name:"Golden Fox",mult:2,rarity:"Rare",chance:15}]},
   {name:"Storm Pack",cost:5000,pets:[
     {name:"Storm Bunny",mult:2,rarity:"Uncommon",chance:50},
     {name:"Thunder Wolf",mult:3,rarity:"Rare",chance:35},
-    {name:"Lightning Dragon",mult:5,rarity:"Legendary",chance:15}
-  ]}
+    {name:"Lightning Dragon",mult:5,rarity:"Legendary",chance:15}]}
 ];
 
-function startGame(){
-  document.getElementById("loginScreen").style.display = "none";
-  document.getElementById("game").style.display = "block";
-
-  if(state.frenzyActive && Date.now() >= state.frenzyEnd){
-    state.frenzyActive = false;
-    state.frenzyEnd = 0;
-  }
-
-  updateRoleUI();
-  updateAll();
-  renderShop();
-  renderEggs();
-  renderPets();
-  renderQuests();
-  renderChat();
-
-  if(gameTimer) clearInterval(gameTimer);
-  if(saveTimer) clearInterval(saveTimer);
-
-  gameTimer = setInterval(gameTick,1000);
-  saveTimer = setInterval(saveGame,5000);
-}
-
-function logout(){
-  saveGame();
-  stopTimers();
-  stopMusic();
-  currentUser = null;
-  location.reload();
-}
-
-function stopTimers(){
-  if(gameTimer){clearInterval(gameTimer);gameTimer=null;}
-  if(saveTimer){clearInterval(saveTimer);saveTimer=null;}
-}
-
-function saveGame(){
-  if(!currentUser) return;
-
-  try{
-    const accounts = getAccounts();
-    if(!accounts[currentUser]) return;
-
-    accounts[currentUser] = {
-      ...accounts[currentUser],
-      saveVersion:SAVE_VERSION,
-      state:state
-    };
-
-    saveAccounts(accounts);
-    localStorage.setItem("clickstorm_last_save",Date.now());
-  }catch(error){
-    console.error("CLICKSTORM could not save:",error);
-  }
-}
-
-// EQUIPPED PET MULTIPLIERS ARE NO LONGER USED.
-// Rebirth and Frenzy still boost all earnings.
-
 function totalMultiplier(){
-  let multiplier = 1 + state.rebirths * 0.5;
-  if(state.frenzyActive) multiplier *= 5;
-  return multiplier;
+  let m=1+state.rebirths*.5;
+  if(state.frenzyActive)m*=5;
+  const settings=csSettings();
+  if(settings.eventEnds&&Date.now()>=settings.eventEnds){
+    settings.event="";settings.eventEnds=0;settings.multiplier=1;csSaveSettings(settings);
+  }
+  return m*(Number(settings.multiplier)||1);
 }
-
 function earn(amount){
-  const gained = Math.floor(amount * totalMultiplier());
-  state.Bolts += gained;
-  state.totalEarned += gained;
-  return gained;
+  const gained=Math.floor(amount*totalMultiplier());
+  state.Bolts+=gained;state.totalEarned+=gained;return gained;
 }
-
 function clickBOLTS(){
-  const now = Date.now();
-  if(now - state.lastClick > 2500) state.clickStreak = 0;
-
-  state.lastClick = now;
-  state.clickStreak++;
-  state.clicks++;
-  state.highestStreak = Math.max(state.highestStreak,state.clickStreak);
-
-  const gained = earn(state.clickPower);
-
-  if(state.clickStreak >= STREAK_GOAL && !state.frenzyActive){
-    state.frenzyUnlocked = true;
-  }
-
-  playBOLTSSound();
-  animateBolts(gained);
-  updateAll();
+  const now=Date.now();
+  if(now-state.lastClick>2500)state.clickStreak=0;
+  state.lastClick=now;state.clickStreak++;state.clicks++;
+  state.highestStreak=Math.max(state.highestStreak,state.clickStreak);
+  const gained=earn(state.clickPower);
+  if(state.clickStreak>=STREAK_GOAL&&!state.frenzyActive)state.frenzyUnlocked=true;
+  playBOLTSSound();animateBolts(gained);updateAll();
 }
-
 function animateBolts(gained){
-  const bolt = document.getElementById("BOLTS");
-  bolt.classList.remove("clicked");
-  void bolt.offsetWidth;
-  bolt.classList.add("clicked");
-
-  const popup = document.createElement("div");
-  popup.className = "coinPopup";
-  popup.textContent = "+" + gained.toLocaleString();
-
-  const rect = bolt.getBoundingClientRect();
-  popup.style.left = (rect.left + rect.width/2 - 15) + "px";
-  popup.style.top = rect.top + "px";
-
-  document.body.appendChild(popup);
-  setTimeout(()=>popup.remove(),700);
+  const bolt=document.getElementById("BOLTS");
+  bolt.classList.remove("clicked");void bolt.offsetWidth;bolt.classList.add("clicked");
+  const popup=document.createElement("div");popup.className="coinPopup";
+  popup.textContent="+"+gained.toLocaleString();
+  const r=bolt.getBoundingClientRect();
+  popup.style.left=(r.left+r.width/2-15)+"px";popup.style.top=r.top+"px";
+  document.body.appendChild(popup);setTimeout(()=>popup.remove(),700);
 }
-
 function activateFrenzy(){
-  if(!state.frenzyUnlocked || state.frenzyActive) return;
-
-  state.frenzyUnlocked = false;
-  state.frenzyActive = true;
-  state.frenzyEnd = Date.now() + FRENZY_DURATION * 1000;
-  state.clickStreak = 0;
-  state.lastClick = 0;
-
-  updateAll();
-  saveGame();
+  if(!state.frenzyUnlocked||state.frenzyActive)return;
+  state.frenzyUnlocked=false;state.frenzyActive=true;
+  state.frenzyEnd=Date.now()+FRENZY_DURATION*1000;state.clickStreak=0;state.lastClick=0;
+  updateAll();saveGame();
 }
-
-function endFrenzy(){
-  state.frenzyActive = false;
-  state.frenzyUnlocked = false;
-  state.frenzyEnd = 0;
-  state.clickStreak = 0;
-  state.lastClick = 0;
-  updateAll();
-}
-
-// PET INCOME IS ADDED TO NORMAL CPS HERE.
-
+function endFrenzy(){state.frenzyActive=false;state.frenzyUnlocked=false;state.frenzyEnd=0;state.clickStreak=0;state.lastClick=0;updateAll()}
 function gameTick(){
-  if(!currentUser) return;
-
-  const totalCps = state.cps + getPetCps();
-
-  if(totalCps > 0){
-    earn(totalCps);
-  }
-
-  if(state.frenzyActive && Date.now() >= state.frenzyEnd){
-    endFrenzy();
-  }
-
+  if(!currentUser)return;
+  const cps=state.cps+getPetCps();
+  if(cps>0)earn(cps);
+  if(state.frenzyActive&&Date.now()>=state.frenzyEnd)endFrenzy();
   updateAll();
 }
-
-function getUpgradeCost(upgrade){
-  const level = state.upgrades[upgrade.id] || 0;
-  return Math.floor(upgrade.base * Math.pow(1.65,level));
-}
-
+function getUpgradeCost(u){return Math.floor(u.base*Math.pow(1.65,state.upgrades[u.id]||0))}
 function buyUpgrade(id){
-  const upgrade = upgrades.find(u=>u.id===id);
-  if(!upgrade) return;
-
-  const cost = getUpgradeCost(upgrade);
-  if(state.Bolts < cost) return;
-
-  state.Bolts -= cost;
-  state.upgrades[id] = (state.upgrades[id] || 0) + 1;
-
-  if(upgrade.type === "click") state.clickPower += upgrade.amount;
-  else state.cps += upgrade.amount;
-
-  renderShop();
-  updateAll();
-  saveGame();
+  const u=upgrades.find(x=>x.id===id);if(!u)return;
+  const cost=getUpgradeCost(u);if(state.Bolts<cost)return;
+  state.Bolts-=cost;state.upgrades[id]=(state.upgrades[id]||0)+1;
+  if(u.type==="click")state.clickPower+=u.amount;else state.cps+=u.amount;
+  renderShop();updateAll();saveGame();
 }
-
 function renderShop(){
-  const container = document.getElementById("shopItems");
-  if(!container) return;
-  container.innerHTML = "";
-
-  upgrades.forEach(upgrade=>{
-    const level = state.upgrades[upgrade.id] || 0;
-    const cost = getUpgradeCost(upgrade);
-    const item = document.createElement("div");
-    item.className = "item";
-
-    const title = document.createElement("h3");
-    title.textContent = upgrade.name;
-    const description = document.createElement("p");
-    description.textContent = upgrade.description;
-    const levelText = document.createElement("p");
-    levelText.textContent = "Level: " + level;
-
-    const button = document.createElement("button");
-    button.textContent = "BUY — " + cost.toLocaleString() + " Bolts";
-    button.disabled = state.Bolts < cost;
-    button.onclick = ()=>buyUpgrade(upgrade.id);
-
-    item.append(title,description,levelText,button);
-    container.appendChild(item);
+  const c=document.getElementById("shopItems");if(!c)return;c.innerHTML="";
+  upgrades.forEach(u=>{
+    const level=state.upgrades[u.id]||0,cost=getUpgradeCost(u);
+    const item=document.createElement("div");item.className="item";
+    const h=document.createElement("h3");h.textContent=u.name;
+    const p=document.createElement("p");p.textContent=u.description;
+    const l=document.createElement("p");l.textContent="Level: "+level;
+    const b=document.createElement("button");b.textContent="BUY — "+cost.toLocaleString()+" Bolts";
+    b.disabled=state.Bolts<cost;b.onclick=()=>buyUpgrade(u.id);
+    item.append(h,p,l,b);c.appendChild(item);
   });
 }
 
-// OPEN PACK — THUNDER_BOT ANNOUNCEMENT
-
+function getRarityLevel(r){return ({Common:1,Uncommon:2,Rare:3,Legendary:4,Mystical:5,Celestial:6,Divine:7,Transcendent:8})[r]||0}
+function announceRareHatch(pet,packName){
+  if(getRarityLevel(pet.rarity)<5)return;
+  const messages=getChatMessages();
+  messages.push({username:"Thunder_Bot",text:"⚡ HUGE HATCH! @"+currentUser+" just hatched a "+pet.rarity+" "+pet.name+" from the "+packName+"! 🎉",time:Date.now(),bot:true});
+  saveChatMessages(messages);renderChat();
+}
 function openEgg(index){
-  const egg = eggs[index];
-  if(!egg || state.Bolts < egg.cost) return;
-
-  state.Bolts -= egg.cost;
-
-  const roll = Math.random()*100;
-  let total = 0;
-  let chosen = egg.pets[0];
-
-  for(const pet of egg.pets){
-    total += pet.chance;
-    if(roll <= total){
-      chosen = pet;
-      break;
-    }
-  }
-
-  const newPet = {
-    name:chosen.name,
-    mult:chosen.mult,
-    rarity:chosen.rarity
-  };
-
-  state.pets.push(newPet);
-
-  announceRareHatch(newPet,egg.name);
-
-  const income = PET_INCOME[newPet.rarity] || 1;
-  alert("You hatched " + chosen.name + "!\n" +
-    chosen.rarity + "\n+" + income + " Bolts per second!");
-
-  renderEggs();
-  renderPets();
-  updateAll();
-  saveGame();
+  const egg=eggs[index];if(!egg||state.Bolts<egg.cost)return;
+  state.Bolts-=egg.cost;
+  const roll=Math.random()*100;let total=0,chosen=egg.pets[0];
+  for(const p of egg.pets){total+=p.chance;if(roll<=total){chosen=p;break}}
+  const pet={name:chosen.name,mult:chosen.mult,rarity:chosen.rarity};
+  state.pets.push(pet);announceRareHatch(pet,egg.name);
+  alert("You hatched "+pet.name+"!\n"+pet.rarity+"\n+"+(PET_INCOME[pet.rarity]||1)+" Bolts per second!");
+  renderEggs();renderPets();updateAll();saveGame();
 }
-
 function renderEggs(){
-  const container = document.getElementById("eggItems");
-  if(!container) return;
-  container.innerHTML = "";
-
-  eggs.forEach((egg,index)=>{
-    const item = document.createElement("div");
-    item.className = "item";
-
-    const title = document.createElement("h3");
-    title.textContent = "🎁 " + egg.name;
-    const cost = document.createElement("p");
-    cost.textContent = "Cost: " + egg.cost.toLocaleString() + " Bolts";
-    const contents = document.createElement("p");
-    contents.textContent = "Possible pets: " + egg.pets.map(p=>p.name).join(", ");
-
-    const button = document.createElement("button");
-    button.textContent = "OPEN PACK";
-    button.disabled = state.Bolts < egg.cost;
-    button.onclick = ()=>openEgg(index);
-
-    item.append(title,cost,contents,button);
-    container.appendChild(item);
+  const c=document.getElementById("eggItems");if(!c)return;c.innerHTML="";
+  eggs.forEach((egg,i)=>{
+    const item=document.createElement("div");item.className="item";
+    const h=document.createElement("h3");h.textContent="🎁 "+egg.name;
+    const p=document.createElement("p");p.textContent="Cost: "+egg.cost.toLocaleString()+" Bolts";
+    const contents=document.createElement("p");contents.textContent="Possible pets: "+egg.pets.map(p=>p.name).join(", ");
+    const b=document.createElement("button");b.textContent="OPEN PACK";b.disabled=state.Bolts<egg.cost;b.onclick=()=>openEgg(i);
+    item.append(h,p,contents,b);c.appendChild(item);
   });
 }
-
-// OLD EQUIP FUNCTION REMOVED.
-// Pets automatically earn income without equipping.
-
 function renderPets(){
-  const container = document.getElementById("petItems");
-  if(!container) return;
-  container.innerHTML = "";
-
-  if(state.pets.length === 0){
-    container.textContent = "You do not have any pets yet. Visit the Packs page!";
-    document.getElementById("petCpsDisplay").textContent = "0";
-    return;
-  }
-
-  state.pets.forEach(pet=>{
-    const item = document.createElement("div");
-    item.className = "item";
-
-    const title = document.createElement("h3");
-    title.textContent = "🐾 " + pet.name;
-
-    const income = PET_INCOME[pet.rarity] || 1;
-
-    const info = document.createElement("p");
-    info.textContent = pet.rarity + " • +" +
-      income.toLocaleString() + " Bolts/sec";
-
-    const status = document.createElement("p");
-    status.textContent = "✨ Automatically earning in the background!";
-
-    item.append(title,info,status);
-    container.appendChild(item);
+  const c=document.getElementById("petItems");if(!c)return;c.innerHTML="";
+  if(!state.pets.length){c.textContent="You do not have any pets yet. Visit the Packs page!";document.getElementById("petCpsDisplay").textContent="0";return}
+  state.pets.forEach(p=>{
+    const item=document.createElement("div");item.className="item";
+    const h=document.createElement("h3");h.textContent="🐾 "+p.name;
+    const info=document.createElement("p");info.textContent=p.rarity+" • +"+(PET_INCOME[p.rarity]||1).toLocaleString()+" Bolts/sec";
+    const status=document.createElement("p");status.textContent="✨ Automatically earning in the background!";
+    item.append(h,info,status);c.appendChild(item);
   });
-
-  document.getElementById("petCpsDisplay").textContent =
-    getPetCps().toLocaleString();
+  document.getElementById("petCpsDisplay").textContent=getPetCps().toLocaleString();
 }
-
 function getBattlePower(){
-  const petPower = state.pets.reduce((sum,pet)=>{
-    return sum + (pet.mult || 1)*5;
-  },0);
-
-  return Math.floor(
-    10 + state.clickPower*2 + state.rebirths*25 + petPower
-  );
+  const petPower=state.pets.reduce((s,p)=>s+(p.mult||1)*5,0);
+  return Math.floor(10+state.clickPower*2+state.rebirths*25+petPower);
 }
-
 function battle(){
-  const playerPower = getBattlePower();
-  const enemyPower = Math.floor(8 + Math.random()*(playerPower*1.7+20));
-  const result = document.getElementById("battleResult");
-
-  if(playerPower >= enemyPower){
-    const reward = earn(Math.max(100,enemyPower*25));
-    result.textContent = "🏆 Victory! You earned " + reward.toLocaleString() + " Bolts!";
-  }else{
-    result.textContent = "You lost this battle. Upgrade your power and try again!";
-  }
-
-  updateAll();
-  saveGame();
+  const power=getBattlePower(),enemy=Math.floor(8+Math.random()*(power*1.7+20));
+  const result=document.getElementById("battleResult");
+  if(power>=enemy){const reward=earn(Math.max(100,enemy*25));result.textContent="🏆 Victory! You earned "+reward.toLocaleString()+" Bolts!"}
+  else result.textContent="You lost this battle. Upgrade your power and try again!";
+  updateAll();saveGame();
 }
-
-function rebirthCost(){
-  return Math.floor(100000*Math.pow(5,state.rebirths));
-}
-
+function rebirthCost(){return Math.floor(100000*Math.pow(5,state.rebirths))}
 function rebirth(){
-  const cost = rebirthCost();
-  if(state.Bolts < cost){
-    document.getElementById("rebirthMessage").textContent = "You need more Bolts!";
-    return;
-  }
-
-  if(!confirm("Are you sure? Your Bolts and upgrades will reset.")) return;
-
-  state.rebirths++;
-  state.Bolts = 0;
-  state.clickPower = 1;
-  state.cps = 0;
-  state.upgrades = {};
-  state.clickStreak = 0;
-  state.frenzyUnlocked = false;
-  state.frenzyActive = false;
-  state.frenzyEnd = 0;
-
-  document.getElementById("rebirthMessage").textContent =
-    "Rebirth complete! Your permanent multiplier increased!";
-
-  renderShop();
-  updateAll();
-  saveGame();
+  if(state.Bolts<rebirthCost()){document.getElementById("rebirthMessage").textContent="You need more Bolts!";return}
+  if(!confirm("Are you sure? Your Bolts and upgrades will reset."))return;
+  state.rebirths++;state.Bolts=0;state.clickPower=1;state.cps=0;state.upgrades={};
+  state.clickStreak=0;state.frenzyUnlocked=false;state.frenzyActive=false;state.frenzyEnd=0;
+  document.getElementById("rebirthMessage").textContent="Rebirth complete! Your permanent multiplier increased!";
+  renderShop();updateAll();saveGame();
 }
 
-const quests = [
+const quests=[
   {id:"click100",name:"Click 100 times",description:"Reach 100 total clicks.",reward:500,check:()=>state.clicks>=100},
   {id:"click1000",name:"Click 1,000 times",description:"Reach 1,000 total clicks.",reward:5000,check:()=>state.clicks>=1000},
   {id:"earn10000",name:"Bolt Collector",description:"Earn 10,000 Bolts total.",reward:1000,check:()=>state.totalEarned>=10000},
   {id:"streak100",name:"Streak Master",description:"Reach a 100 click streak.",reward:2500,check:()=>state.highestStreak>=100},
   {id:"pet1",name:"Pet Collector",description:"Collect your first pet.",reward:1000,check:()=>state.pets.length>=1}
 ];
-
 function claimQuest(id){
-  const quest = quests.find(q=>q.id===id);
-  if(!quest || state.questsClaimed.includes(id) || !quest.check()) return;
-
-  state.questsClaimed.push(id);
-  earn(quest.reward);
-  renderQuests();
-  updateAll();
-  saveGame();
+  const q=quests.find(x=>x.id===id);
+  if(!q||state.questsClaimed.includes(id)||!q.check())return;
+  state.questsClaimed.push(id);earn(q.reward);renderQuests();updateAll();saveGame();
 }
-
 function renderQuests(){
-  const container = document.getElementById("questItems");
-  if(!container) return;
-  container.innerHTML = "";
-
-  quests.forEach(quest=>{
-    const completed = quest.check();
-    const claimed = state.questsClaimed.includes(quest.id);
-    const item = document.createElement("div");
-    item.className = "item";
-
-    const title = document.createElement("h3");
-    title.textContent = quest.name;
-    const description = document.createElement("p");
-    description.textContent = quest.description;
-    const reward = document.createElement("p");
-    reward.textContent = "Reward: " + quest.reward + " Bolts";
-
-    const button = document.createElement("button");
-    button.textContent = claimed ? "CLAIMED" : completed ? "CLAIM REWARD" : "NOT COMPLETE";
-    button.disabled = !completed || claimed;
-    button.onclick = ()=>claimQuest(quest.id);
-
-    item.append(title,description,reward,button);
-    container.appendChild(item);
+  const c=document.getElementById("questItems");if(!c)return;c.innerHTML="";
+  quests.forEach(q=>{
+    const done=q.check(),claimed=state.questsClaimed.includes(q.id);
+    const item=document.createElement("div");item.className="item";
+    const h=document.createElement("h3");h.textContent=q.name;
+    const p=document.createElement("p");p.textContent=q.description;
+    const r=document.createElement("p");r.textContent="Reward: "+q.reward+" Bolts";
+    const b=document.createElement("button");b.textContent=claimed?"CLAIMED":done?"CLAIM REWARD":"NOT COMPLETE";
+    b.disabled=!done||claimed;b.onclick=()=>claimQuest(q.id);
+    item.append(h,p,r,b);c.appendChild(item);
   });
 }
 
-function showPage(page,button){
-  const role = currentUser ? getPlayerRole(currentUser) : "Player";
-
-  if(page === "adminPanel" && role !== "Admin" && role !== "Owner"){
-    alert("You do not have permission to open the Admin Panel.");
-    return;
-  }
-
-  if(page === "ownerPanel" && role !== "Owner"){
-    alert("Only the Owner can open the Owner Panel.");
-    return;
-  }
-
-  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-  document.getElementById(page).classList.remove("hidden");
-  document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
-  if(button) button.classList.add("active");
-
-  if(page==="shop") renderShop();
-  if(page==="eggs") renderEggs();
-  if(page==="pets") renderPets();
-  if(page==="quests") renderQuests();
-  if(page==="chat") renderChat();
-  if(page==="adminPanel") renderAdminPanel();
-  if(page==="ownerPanel") renderOwnerPanel();
-
-  updateAll();
+function getChatMessages(){
+  try{const m=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");return Array.isArray(m)?m:[]}
+  catch(e){return []}
 }
-
-function updateAll(){
-  const bolts = Math.floor(state.Bolts);
-  const multiplier = totalMultiplier();
-  const totalCps = state.cps + getPetCps();
-  const displayedCps = Math.floor(totalCps*multiplier);
-
-  document.getElementById("sideUsername").textContent = currentUser || "Player";
-  document.getElementById("sideRank").textContent = getRank();
-  document.getElementById("sideBolts").textContent = bolts.toLocaleString();
-  document.getElementById("sideCps").textContent = displayedCps.toLocaleString();
-  document.getElementById("sideRebirths").textContent = state.rebirths;
-
-  document.getElementById("topBolts").textContent = bolts.toLocaleString();
-  document.getElementById("homeBolts").textContent = bolts.toLocaleString();
-  document.getElementById("homeCps").textContent = displayedCps.toLocaleString();
-  document.getElementById("homePower").textContent = state.clickPower.toLocaleString();
-  document.getElementById("clickValue").textContent = Math.floor(state.clickPower*multiplier).toLocaleString();
-
-  document.getElementById("petCpsDisplay").textContent =
-    getPetCps().toLocaleString();
-
-  document.getElementById("streakText").textContent = state.clickStreak;
-  document.getElementById("streakGoal").textContent = STREAK_GOAL;
-  document.getElementById("streakBar").style.width =
-    Math.min(100,state.clickStreak/STREAK_GOAL*100) + "%";
-
-  const frenzyButton = document.getElementById("frenzyButton");
-
-  if(state.frenzyActive){
-    const remaining = Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000));
-    frenzyButton.disabled = true;
-    frenzyButton.textContent = "🔥 FRENZY ACTIVE";
-    document.getElementById("frenzyTimer").textContent = remaining + " seconds remaining";
-    document.getElementById("streakMessage").textContent = "Frenzy is active!";
-  }else if(state.frenzyUnlocked){
-    frenzyButton.disabled = false;
-    frenzyButton.textContent = "🔥 ACTIVATE FRENZY";
-    document.getElementById("frenzyTimer").textContent = "Ready to activate!";
-    document.getElementById("streakMessage").textContent = "FRENZY UNLOCKED!";
-  }else{
-    frenzyButton.disabled = true;
-    frenzyButton.textContent = "🔒 FRENZY LOCKED";
-    document.getElementById("frenzyTimer").textContent = "60 seconds when activated";
-    document.getElementById("streakMessage").textContent = "Keep clicking to unlock Frenzy!";
-  }
-
-  document.getElementById("battlePower").textContent = getBattlePower();
-  document.getElementById("rebirthCost").textContent = rebirthCost().toLocaleString();
-  document.getElementById("rebirthCount").textContent = state.rebirths;
-
-  document.getElementById("statsName").textContent = currentUser || "";
-  document.getElementById("statsClicks").textContent = state.clicks.toLocaleString();
-  document.getElementById("statsEarned").textContent = state.totalEarned.toLocaleString();
-  document.getElementById("statsBolts").textContent = bolts.toLocaleString();
-  document.getElementById("statsStreak").textContent = state.highestStreak;
-  document.getElementById("statsPets").textContent = state.pets.length;
-  document.getElementById("statsRebirths").textContent = state.rebirths;
-
-  renderQuests();
-  renderShop();
-  renderEggs();
+function saveChatMessages(m){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(m.slice(-CHAT_MAX_MESSAGES)))}catch(e){alert("Could not save this message.")}}
+function renderChat(){
+  const c=document.getElementById("chatMessages");if(!c)return;
+  const messages=getChatMessages();c.innerHTML="";
+  if(!messages.length){const empty=document.createElement("div");empty.className="chatEmpty";empty.textContent="No messages yet. Start the conversation!";c.appendChild(empty);return}
+  messages.forEach(m=>{
+    const bubble=document.createElement("div");bubble.className="chatMessage";
+    if(m.username===currentUser)bubble.classList.add("mine");
+    if(m.bot||m.username==="Thunder_Bot")bubble.classList.add("thunderBot");
+    const header=document.createElement("div");header.className="chatMessageHeader";
+    const name=document.createElement("b");name.textContent=m.username||"Player";
+    const time=document.createElement("small");const d=new Date(m.time);time.textContent=Number.isNaN(d.getTime())?"":d.toLocaleString();
+    const text=document.createElement("p");text.className="chatMessageText";text.textContent=m.text||"";
+    header.append(name,time);bubble.append(header,text);c.appendChild(bubble);
+  });
+  c.scrollTop=c.scrollHeight;
+}
+function sendChatMessage(event){
+  event.preventDefault();if(!currentUser)return;
+  const account=csAccounts()[currentUser];
+  if(account?.mutedUntil>Date.now()){alert("You are muted until "+new Date(account.mutedUntil).toLocaleString());return}
+  const input=document.getElementById("chatInput"),message=input.value.trim();if(!message)return;
+  const messages=getChatMessages();messages.push({username:currentUser,text:message.slice(0,300),time:Date.now()});
+  saveChatMessages(messages);input.value="";renderChat();
 }
 
 function getRank(){
-  if(state.rebirths>=10) return "Storm Legend";
-  if(state.rebirths>=5) return "Storm Master";
-  if(state.Bolts>=1000000) return "Bolts Champion";
-  if(state.Bolts>=100000) return "Elite Clicker";
-  if(state.Bolts>=10000) return "Pro Clicker";
-  if(state.Bolts>=1000) return "Rising Clicker";
+  if(state.rebirths>=10)return "Storm Legend";
+  if(state.rebirths>=5)return "Storm Master";
+  if(state.Bolts>=1000000)return "Bolts Champion";
+  if(state.Bolts>=100000)return "Elite Clicker";
+  if(state.Bolts>=10000)return "Pro Clicker";
+  if(state.Bolts>=1000)return "Rising Clicker";
   return "Rookie";
+}
+function updateAll(){
+  const bolts=Math.floor(state.Bolts),mult=totalMultiplier();
+  const cps=Math.floor((state.cps+getPetCps())*mult);
+  document.getElementById("sideUsername").textContent=currentUser||"Player";
+  document.getElementById("sideRank").textContent=getRank();
+  document.getElementById("sideBolts").textContent=bolts.toLocaleString();
+  document.getElementById("sideCps").textContent=cps.toLocaleString();
+  document.getElementById("sideRebirths").textContent=state.rebirths;
+  document.getElementById("topBolts").textContent=bolts.toLocaleString();
+  document.getElementById("homeBolts").textContent=bolts.toLocaleString();
+  document.getElementById("homeCps").textContent=cps.toLocaleString();
+  document.getElementById("homePower").textContent=state.clickPower.toLocaleString();
+  document.getElementById("clickValue").textContent=Math.floor(state.clickPower*mult).toLocaleString();
+  document.getElementById("petCpsDisplay").textContent=getPetCps().toLocaleString();
+  document.getElementById("streakText").textContent=state.clickStreak;
+  document.getElementById("streakGoal").textContent=STREAK_GOAL;
+  document.getElementById("streakBar").style.width=Math.min(100,state.clickStreak/STREAK_GOAL*100)+"%";
+  const fb=document.getElementById("frenzyButton");
+  if(state.frenzyActive){
+    const remaining=Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000));
+    fb.disabled=true;fb.textContent="🔥 FRENZY ACTIVE";
+    document.getElementById("frenzyTimer").textContent=remaining+" seconds remaining";
+    document.getElementById("streakMessage").textContent="Frenzy is active!";
+  }else if(state.frenzyUnlocked){
+    fb.disabled=false;fb.textContent="🔥 ACTIVATE FRENZY";
+    document.getElementById("frenzyTimer").textContent="Ready to activate!";
+    document.getElementById("streakMessage").textContent="FRENZY UNLOCKED!";
+  }else{
+    fb.disabled=true;fb.textContent="🔒 FRENZY LOCKED";
+    document.getElementById("frenzyTimer").textContent="60 seconds when activated";
+    document.getElementById("streakMessage").textContent="Keep clicking to unlock Frenzy!";
+  }
+  document.getElementById("battlePower").textContent=getBattlePower();
+  document.getElementById("rebirthCost").textContent=rebirthCost().toLocaleString();
+  document.getElementById("rebirthCount").textContent=state.rebirths;
+  document.getElementById("statsName").textContent=currentUser||"";
+  document.getElementById("statsClicks").textContent=state.clicks.toLocaleString();
+  document.getElementById("statsEarned").textContent=state.totalEarned.toLocaleString();
+  document.getElementById("statsBolts").textContent=bolts.toLocaleString();
+  document.getElementById("statsStreak").textContent=state.highestStreak;
+  document.getElementById("statsPets").textContent=state.pets.length;
+  document.getElementById("statsRebirths").textContent=state.rebirths;
+  renderQuests();renderShop();renderEggs();
+}
+
+function showPage(page,button){
+  if(!currentUser)return;
+  if(page==="adminPanel"&&!csCan("view")){alert("Your rank cannot open this panel.");return}
+  if(page==="ownerPanel"&&!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)){alert("Only the Owner and Co-Owner can open this panel.");return}
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+  const target=document.getElementById(page);if(!target)return;
+  target.classList.remove("hidden");
+  document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
+  if(button)button.classList.add("active");
+  if(page==="shop")renderShop();if(page==="eggs")renderEggs();
+  if(page==="pets")renderPets();if(page==="quests")renderQuests();
+  if(page==="chat")renderChat();if(page==="adminPanel")renderAdminPanel();
+  if(page==="ownerPanel")renderOwnerPanel();updateAll();
 }
 
 function exportSave(){
-  const data = JSON.stringify(state,null,2);
-  const blob = new Blob([data],{type:"application/json"});
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "CLICKSTORM-save.json";
-  link.click();
-  URL.revokeObjectURL(url);
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="CLICKSTORM-save.json";link.click();URL.revokeObjectURL(url);
 }
-
 function resetProgress(){
-  if(!confirm("Are you sure you want to reset all your progress?")) return;
-  state = defaultState();
-  saveGame();
-  renderShop();
-  renderEggs();
-  renderPets();
-  renderQuests();
-  updateAll();
+  if(!confirm("Are you sure you want to reset all your progress?"))return;
+  state=defaultState();saveGame();renderShop();renderEggs();renderPets();renderQuests();updateAll();
 }
-
-// DELETE ACCOUNT
-
 function deleteAccount(){
-  if(!currentUser) return;
-
-  if(isAdminUsername(currentUser)){
-    alert("The CLICKSTORM Owner account cannot be deleted!");
-    return;
-  }
-
-  const password = prompt("Enter your password to delete your account:");
-  if(password === null) return;
-
-  const accounts = getAccounts();
-  const account = accounts[currentUser];
-
-  if(!account || account.password !== password){
-    alert("Incorrect password. Your account was not deleted.");
-    return;
-  }
-
-  const confirmed = confirm(
-    "Are you absolutely sure? Your account and all its progress will be permanently deleted."
-  );
-
-  if(!confirmed) return;
-
-  delete accounts[currentUser];
-  saveAccounts(accounts);
-
-  stopTimers();
-  stopMusic();
-
-  currentUser = null;
-  state = defaultState();
-
-  alert("Your CLICKSTORM account has been deleted.");
-  location.reload();
+  if(!currentUser)return;
+  if(isAdminUsername(currentUser)){alert("The CLICKSTORM Owner account cannot be deleted!");return}
+  const password=prompt("Enter your password to delete your account:");
+  if(password===null)return;
+  const accounts=getAccounts(),a=accounts[currentUser];
+  if(!a||a.password!==password){alert("Incorrect password.");return}
+  if(!confirm("Are you absolutely sure? Your account and progress will be permanently deleted."))return;
+  delete accounts[currentUser];saveAccounts(accounts);stopTimers();stopMusic();
+  currentUser=null;state=defaultState();alert("Your account has been deleted.");location.reload();
 }
 
-// CLICKSTORM ORIGINAL BACKGROUND MUSIC
-
-let audioContext = null;
-let musicPlaying = false;
-let musicTimer = null;
-let musicStep = 0;
-
-const bpm = 85;
-const beatLength = 60000/bpm;
-
-const chords = [
-  [261.63,329.63,392.00],
-  [220.00,261.63,329.63],
-  [174.61,220.00,261.63],
-  [196.00,246.94,293.66]
-];
-
-const melody = [
-  523.25,659.25,783.99,659.25,
-  587.33,659.25,880.00,783.99,
-  523.25,587.33,659.25,783.99,
-  659.25,587.33,523.25,392.00
-];
-
+/* MUSIC */
+const bpm=85,beatLength=60000/bpm;
+const chords=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
+const melody=[523.25,659.25,783.99,659.25,587.33,659.25,880,783.99,523.25,587.33,659.25,783.99,659.25,587.33,523.25,392];
 function getAudio(){
-  if(!audioContext){
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if(audioContext.state==="suspended") audioContext.resume();
+  if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioContext.state==="suspended")audioContext.resume();
   return audioContext;
 }
-
 function softNote(freq,duration,volume,type="sine"){
-  const audio = getAudio();
-  const oscillator = audio.createOscillator();
-  const filter = audio.createBiquadFilter();
-  const gain = audio.createGain();
-
-  oscillator.type = type;
-  oscillator.frequency.value = freq;
-  filter.type = "lowpass";
-  filter.frequency.value = 1200;
-
-  gain.gain.setValueAtTime(0.001,audio.currentTime);
-  gain.gain.linearRampToValueAtTime(volume,audio.currentTime+0.04);
-  gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+duration);
-
-  oscillator.connect(filter);
-  filter.connect(gain);
-  gain.connect(audio.destination);
-
-  oscillator.start();
-  oscillator.stop(audio.currentTime+duration+0.05);
+  const audio=getAudio(),osc=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+  osc.type=type;osc.frequency.value=freq;filter.type="lowpass";filter.frequency.value=1200;
+  gain.gain.setValueAtTime(.001,audio.currentTime);
+  gain.gain.linearRampToValueAtTime(volume,audio.currentTime+.04);
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);
+  osc.start();osc.stop(audio.currentTime+duration+.05);
 }
-
-function playChord(chord){
-  chord.forEach(note=>softNote(note/2,2.2,0.025,"triangle"));
-}
-
-function playMelody(){
-  const note = melody[musicStep%melody.length];
-  softNote(note,0.45,0.018,"triangle");
-}
-
+function playChord(chord){chord.forEach(n=>softNote(n/2,2.2,.025,"triangle"))}
+function playMelody(){softNote(melody[musicStep%melody.length],.45,.018,"triangle")}
 function toggleMusic(){
-  if(musicPlaying){
-    stopMusic();
-    return;
-  }
-
-  getAudio();
-  musicPlaying = true;
-  musicStep = 0;
-  document.getElementById("musicButton").textContent = "🎵 MUSIC: ON";
-
-  musicTimer = setInterval(()=>{
-    const beat = musicStep%16;
-    if(beat%4===0){
-      playChord(chords[Math.floor(musicStep/16)%chords.length]);
-    }
-    if(beat%2===0) playMelody();
-    musicStep++;
+  if(musicPlaying){stopMusic();return}
+  getAudio();musicPlaying=true;musicStep=0;
+  document.getElementById("musicButton").textContent="🎵 MUSIC: ON";
+  musicTimer=setInterval(()=>{
+    const beat=musicStep%16;
+    if(beat%4===0)playChord(chords[Math.floor(musicStep/16)%chords.length]);
+    if(beat%2===0)playMelody();musicStep++;
   },beatLength/2);
 }
-
 function stopMusic(){
-  musicPlaying = false;
-  if(musicTimer){
-    clearInterval(musicTimer);
-    musicTimer = null;
-  }
-
-  const button = document.getElementById("musicButton");
-  if(button) button.textContent = "🎵 MUSIC: OFF";
+  musicPlaying=false;if(musicTimer)clearInterval(musicTimer);musicTimer=null;
+  const b=document.getElementById("musicButton");if(b)b.textContent="🎵 MUSIC: OFF";
 }
-
 function playBOLTSSound(){
-  try{
-    getAudio();
-    softNote(880,0.12,0.045,"sine");
-    softNote(1174.66,0.16,0.025,"triangle");
-  }catch(error){
-    console.log("Audio could not play:",error);
-  }
+  try{getAudio();softNote(880,.12,.045,"sine");softNote(1174.66,.16,.025,"triangle")}catch(e){}
 }
 
-window.addEventListener("beforeunload",saveGame);
-
-document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="hidden") saveGame();
-});
-</script>
-
-
-/* =========================================================
-   CLICKSTORM ADVANCED ADMIN + OWNER SYSTEM
-   Paste this block immediately before the existing </script>
-   ========================================================= */
-
-(function(){
-
-const CS_TIERS = {
-  1:"Trial Admin",
-  2:"Junior Admin",
-  3:"Moderator",
-  4:"Senior Moderator",
-  5:"Head Moderator",
-  6:"Junior Administrator",
-  7:"Senior Administrator",
-  8:"Head Administrator",
-  9:"Executive Admin",
-  10:"Co-Owner"
-};
-
-const CS_LOG_KEY = "clickstorm_staff_logs";
-const CS_SETTINGS_KEY = "clickstorm_staff_settings";
-
-let csPlayerSearch = "";
-
-function csSettings(){
-  try{
-    return JSON.parse(localStorage.getItem(CS_SETTINGS_KEY) || "{}");
-  }catch(e){
-    return {};
-  }
-}
-
-function csSaveSettings(settings){
-  localStorage.setItem(CS_SETTINGS_KEY,JSON.stringify(settings));
-}
-
-function csLogs(){
-  try{
-    return JSON.parse(localStorage.getItem(CS_LOG_KEY) || "[]");
-  }catch(e){
-    return [];
-  }
-}
-
-function csLog(action,target,details){
-  const logs = csLogs();
-
-  logs.push({
-    by:currentUser || "System",
-    action:action,
-    target:target || "-",
-    details:details || "",
-    time:Date.now()
-  });
-
-  localStorage.setItem(CS_LOG_KEY,JSON.stringify(logs.slice(-300)));
-}
-
-function csAccounts(){
-  return normalizeAccountRoles(getAccounts());
-}
-
-function csSaveAccounts(accounts){
-  saveAccounts(accounts);
-}
-
-function csRole(username){
-  const accounts = csAccounts();
-  return accounts[username]?.role || "Player";
-}
-
-function csTier(username){
-  const accounts = csAccounts();
-  return Number(accounts[username]?.adminTier || 0);
-}
-
-function csIsOwner(username){
-  return isAdminUsername(username) || csRole(username) === "Owner";
-}
-
-function csIsCoOwner(username){
-  return csRole(username) === "Co-Owner";
-}
-
-function csIsStaff(username){
-  return csIsOwner(username) ||
-    csIsCoOwner(username) ||
-    csTier(username) >= 1;
-}
-
-function csLevel(username){
-  if(csIsOwner(username)) return 99;
-  if(csIsCoOwner(username)) return 10;
-  return csTier(username);
-}
-
-function csCan(permission){
-  if(!currentUser) return false;
-
-  const level = csLevel(currentUser);
-
-  const required = {
-    view:1,
-    announce:1,
-    warn:2,
-    mute:3,
-    kick:4,
-    tempban:5,
-    manageJunior:6,
-    permanentban:7,
-    events:8,
-    staff:9,
-    owner:99
-  };
-
-  return level >= (required[permission] || 999);
-}
-
-function csCanManage(target){
-  if(!currentUser || !target || target === currentUser) return false;
-
-  if(csIsOwner(currentUser)) return !csIsOwner(target);
-
-  if(csIsCoOwner(currentUser)){
-    return !csIsOwner(target) && !csIsCoOwner(target);
-  }
-
-  const myLevel = csLevel(currentUser);
-  const theirLevel = csLevel(target);
-
-  return myLevel >= 6 &&
-    theirLevel < myLevel &&
-    !csIsOwner(target) &&
-    !csIsCoOwner(target);
-}
-
-function csRoleName(username){
-  if(csIsOwner(username)) return "Owner";
-  if(csIsCoOwner(username)) return "Tier 10 - Co-Owner";
-
-  const tier = csTier(username);
-  return tier > 0 ? "Tier " + tier + " - " + CS_TIERS[tier] : "Player";
-}
+/* ADVANCED STAFF SYSTEM */
 
 function csEscape(value){
-  return String(value ?? "").replace(/[&<>"']/g,char=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[char]);
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
-/* UPGRADE OLD ACCOUNT ROLES */
-
-function csNormalize(){
-  const accounts = getAccounts();
-
-  Object.keys(accounts).forEach(username=>{
-    const account = accounts[username];
-    if(!account || typeof account !== "object") return;
-
-    if(isAdminUsername(username)){
-      account.role = "Owner";
-      account.adminTier = 0;
-      account.banned = false;
-      return;
-    }
-
-    if(account.role === "Owner"){
-      account.role = "Player";
-    }
-
-    if(account.role === "Co-Owner"){
-      account.adminTier = 10;
-    }
-
-    if(account.role === "Admin"){
-      account.adminTier = Math.min(9,Math.max(1,
-        Number(account.adminTier) || 1));
-    }
-
-    if(Number(account.adminTier) === 10){
-      account.role = "Co-Owner";
-    }else if(Number(account.adminTier) >= 1){
-      account.role = "Admin";
-    }else{
-      account.role = "Player";
-      account.adminTier = 0;
-    }
-
-    if(typeof account.banned !== "boolean") account.banned = false;
-    if(!Array.isArray(account.warnings)) account.warnings = [];
-    if(!Array.isArray(account.moderationNotes)) account.moderationNotes = [];
-  });
-
-  saveAccounts(accounts);
-  return accounts;
-}
-
-/* ROLE DISPLAY AND NAVIGATION */
-
-window.updateRoleUI = function(){
-  if(!currentUser) return;
-
-  csNormalize();
-
-  const roleText = csRoleName(currentUser);
-  const sideRole = document.getElementById("sideRole");
-
-  if(sideRole) sideRole.textContent = roleText;
-
-  const adminButton = document.getElementById("navAdmin");
-  const ownerButton = document.getElementById("navOwner");
-
-  if(adminButton) adminButton.classList.toggle("hidden",!csIsStaff(currentUser));
-
-  if(ownerButton){
-    ownerButton.classList.toggle("hidden",
-      !csIsOwner(currentUser) && !csIsCoOwner(currentUser));
-  }
-
-  renderAdminPanel();
-  renderOwnerPanel();
-};
-
-/* SHARED ADMIN PANEL */
-
-function csPanelShell(container){
-  container.innerHTML = `
-    <div class="panel">
-      <h2>🛡️ Staff Dashboard</h2>
-      <p>Welcome, ${csEscape(currentUser)}.</p>
-      <p><b>Your rank:</b> ${csEscape(csRoleName(currentUser))}</p>
-      <p class="muted">Your tools depend on your staff rank.</p>
-    </div>
-
-    <div class="panel">
-      <h2>🔎 Player Directory</h2>
-      <input id="csPlayerSearch" placeholder="Search usernames..."
-        style="width:95%;max-width:500px">
-      <button onclick="csRefreshPlayers()">SEARCH</button>
-      <div id="csPlayerResults"></div>
-    </div>
-
-    <div class="panel">
-      <h2>📢 Announcements</h2>
-      <textarea id="csAnnouncementText" maxlength="300"
-        placeholder="Write an announcement..."
-        style="width:100%;min-height:90px;padding:12px;border:2px solid #30264c;border-radius:10px"></textarea>
-      <select id="csAnnouncementType">
-        <option value="normal">Normal announcement</option>
-        <option value="update">Game update</option>
-        <option value="event">Event announcement</option>
-        <option value="warning">Important notice</option>
-      </select>
-      <button onclick="csSendAnnouncement()">SEND ANNOUNCEMENT</button>
-    </div>
-
-    <div class="panel">
-      <h2>📋 Staff Activity Logs</h2>
-      <div id="csActivityLogs"></div>
-    </div>
-  `;
-
-  const search = document.getElementById("csPlayerSearch");
-  search.value = csPlayerSearch;
-
-  search.addEventListener("input",()=>{
-    csPlayerSearch = search.value;
-    csRenderPlayers();
-  });
-
-  csRenderPlayers();
-  csRenderLogs();
-}
-
-window.renderAdminPanel = function(){
-  const container = document.getElementById("adminPlayerList");
-  if(!container || !currentUser || !csCan("view")) return;
-
-  container.innerHTML = "";
-  csPanelShell(container);
-};
-
-window.renderOwnerPanel = function(){
-  const container = document.getElementById("ownerPlayerList");
-  if(!container || !currentUser ||
-    (!csIsOwner(currentUser) && !csIsCoOwner(currentUser))) return;
-
-  container.innerHTML = "";
-
-  csPanelShell(container);
-
-  const ownerTools = document.createElement("div");
-  ownerTools.className = "panel";
-  ownerTools.innerHTML = `
-    <h2>👑 Staff Management</h2>
-    <p>Promote and manage staff members according to your rank.</p>
-    <div id="csStaffList"></div>
-  `;
-
-  container.appendChild(ownerTools);
-  csRenderStaff();
-  csRenderOwnerTools(container);
-};
 
 function csRenderPlayers(){
-  const results = document.getElementById("csPlayerResults");
-  if(!results) return;
-
-  results.innerHTML = "";
-
-  const accounts = csAccounts();
-  const names = Object.keys(accounts).filter(name=>
-    name.toLowerCase().includes(csPlayerSearch.toLowerCase())
-  );
-
-  if(!names.length){
-    results.textContent = "No matching players found.";
-    return;
-  }
-
+  const results=document.getElementById("csPlayerResults");if(!results)return;
+  results.innerHTML="";
+  const accounts=csAccounts();
+  const names=Object.keys(accounts).filter(n=>n.toLowerCase().includes(csPlayerSearch.toLowerCase()));
+  if(!names.length){results.textContent="No matching players found.";return}
   names.forEach(username=>{
-    const account = accounts[username];
-    const item = document.createElement("div");
-    item.className = "adminItem";
-
-    const title = document.createElement("h3");
-    title.textContent = username;
-
-    const details = document.createElement("p");
-    details.textContent =
-      "Rank: " + csRoleName(username) +
-      " | Status: " + (account.banned ? "Banned" : "Active") +
-      " | Warnings: " + (account.warnings || []).length;
-
-    const buttons = document.createElement("div");
-    buttons.className = "adminActions";
-
-    const profile = document.createElement("button");
-    profile.textContent = "VIEW PROFILE";
-    profile.onclick = ()=>csViewProfile(username);
-
-    buttons.appendChild(profile);
-
-    if(csCan("warn") && csCanManage(username)){
-      const warn = document.createElement("button");
-      warn.textContent = "WARN";
-      warn.onclick = ()=>csWarn(username);
-      buttons.appendChild(warn);
+    const a=accounts[username],item=document.createElement("div");item.className="adminItem";
+    const title=document.createElement("h3");title.textContent=username;
+    const details=document.createElement("p");
+    details.textContent="Rank: "+csRoleName(username)+" | Status: "+(a.banned?"Banned":"Active")+" | Warnings: "+(a.warnings||[]).length;
+    const actions=document.createElement("div");actions.className="adminActions";
+    const profile=document.createElement("button");profile.textContent="VIEW PROFILE";profile.onclick=()=>csViewProfile(username);
+    actions.appendChild(profile);
+    if(csCan("warn")&&csCanManage(username)){
+      const b=document.createElement("button");b.textContent="WARN";b.onclick=()=>csWarn(username);actions.appendChild(b);
     }
-
-    if(csCan("mute") && csCanManage(username)){
-      const mute = document.createElement("button");
-      mute.textContent = account.mutedUntil > Date.now() ? "UNMUTE" : "MUTE";
-      mute.onclick = ()=>csToggleMute(username);
-      buttons.appendChild(mute);
+    if(csCan("mute")&&csCanManage(username)){
+      const b=document.createElement("button");b.textContent=a.mutedUntil>Date.now()?"UNMUTE":"MUTE";b.onclick=()=>csToggleMute(username);actions.appendChild(b);
     }
-
-    if(csCan("kick") && csCanManage(username)){
-      const kick = document.createElement("button");
-      kick.textContent = "KICK";
-      kick.className = "dangerButton";
-      kick.onclick = ()=>csKick(username);
-      buttons.appendChild(kick);
+    if(csCan("kick")&&csCanManage(username)){
+      const b=document.createElement("button");b.textContent="KICK";b.className="dangerButton";b.onclick=()=>csKick(username);actions.appendChild(b);
     }
-
-    if(csCan("tempban") && csCanManage(username)){
-      const ban = document.createElement("button");
-      ban.textContent = "TEMP BAN";
-      ban.className = "dangerButton";
-      ban.onclick = ()=>csTemporaryBan(username);
-      buttons.appendChild(ban);
+    if(csCan("tempban")&&csCanManage(username)){
+      const b=document.createElement("button");b.textContent="TEMP BAN";b.className="dangerButton";b.onclick=()=>csTemporaryBan(username);actions.appendChild(b);
     }
-
-    if(csCan("permanentban") && csCanManage(username)){
-      const ban = document.createElement("button");
-      ban.textContent = account.banned ? "UNBAN" : "PERMANENT BAN";
-      ban.className = account.banned ? "goodButton" : "dangerButton";
-      ban.onclick = ()=>csPermanentBan(username);
-      buttons.appendChild(ban);
+    if(csCan("permanentban")&&csCanManage(username)){
+      const b=document.createElement("button");b.textContent=a.banned?"UNBAN":"PERMANENT BAN";
+      b.className=a.banned?"goodButton":"dangerButton";b.onclick=()=>csPermanentBan(username);actions.appendChild(b);
     }
-
-    item.append(title,details,buttons);
-    results.appendChild(item);
+    item.append(title,details,actions);results.appendChild(item);
   });
 }
-
-window.csRefreshPlayers = function(){
-  csPlayerSearch = document.getElementById("csPlayerSearch")?.value || "";
+window.csRefreshPlayers=function(){
+  csPlayerSearch=document.getElementById("csPlayerSearch")?.value||"";
   csRenderPlayers();
 };
-
-window.csViewProfile = function(username){
-  const accounts = csAccounts();
-  const account = accounts[username];
-
-  if(!account) return;
-
-  const playerState = account.state || {};
-  const warnings = account.warnings || [];
-
-  alert(
-    "PLAYER PROFILE\n\n" +
-    "Username: " + username + "\n" +
-    "Rank: " + csRoleName(username) + "\n" +
-    "Status: " + (account.banned ? "Banned" : "Active") + "\n" +
-    "Bolts: " + (playerState.Bolts || 0) + "\n" +
-    "Rebirths: " + (playerState.rebirths || 0) + "\n" +
-    "Clicks: " + (playerState.clicks || 0) + "\n" +
-    "Pets: " + ((playerState.pets || []).length) + "\n" +
-    "Warnings: " + warnings.length
-  );
-
+window.csViewProfile=function(username){
+  const a=csAccounts()[username];if(!a)return;
+  const s=a.state||{};
+  alert("PLAYER PROFILE\n\nUsername: "+username+"\nRank: "+csRoleName(username)+
+    "\nStatus: "+(a.banned?"Banned":"Active")+"\nBolts: "+(s.Bolts||0)+
+    "\nRebirths: "+(s.rebirths||0)+"\nClicks: "+(s.clicks||0)+
+    "\nPets: "+((s.pets||[]).length)+"\nWarnings: "+(a.warnings||[]).length);
   csLog("Viewed player profile",username,"Profile inspected");
 };
 
-/* MODERATION */
-
-window.csWarn = function(username){
-  if(!csCan("warn") || !csCanManage(username)){
-    alert("You do not have permission to warn this player.");
-    return;
-  }
-
-  const reason = prompt("Enter the warning reason:");
-  if(!reason || !reason.trim()) return;
-
-  const accounts = csAccounts();
-  const account = accounts[username];
-  if(!account) return;
-
-  account.warnings = account.warnings || [];
-  account.warnings.push({
-    reason:reason.trim().slice(0,250),
-    by:currentUser,
-    time:Date.now()
-  });
-
-  csSaveAccounts(accounts);
-  csLog("Warning issued",username,reason);
-  csRefreshAll();
-  alert("Warning recorded for " + username + ".");
-};
-
-window.csToggleMute = function(username){
-  if(!csCan("mute") || !csCanManage(username)){
-    alert("You cannot mute this player.");
-    return;
-  }
-
-  const accounts = csAccounts();
-  const account = accounts[username];
-  if(!account) return;
-
-  if(account.mutedUntil > Date.now()){
-    account.mutedUntil = 0;
-    csLog("Player unmuted",username,"Mute removed");
-  }else{
-    account.mutedUntil = Date.now() + 10*60*1000;
-    csLog("Player muted",username,"10 minute mute");
-  }
-
-  csSaveAccounts(accounts);
-  csRefreshAll();
-};
-
-window.csKick = function(username){
-  if(!csCan("kick") || !csCanManage(username)){
-    alert("You cannot kick this player.");
-    return;
-  }
-
-  const accounts = csAccounts();
-  const account = accounts[username];
-  if(!account) return;
-
-  account.kickedUntil = Date.now() + 60*1000;
-  csSaveAccounts(accounts);
-  csLog("Player kicked",username,"One minute login cooldown");
-  csRefreshAll();
-
-  alert(username + " has been kicked from the local game.");
-};
-
-window.csTemporaryBan = function(username){
-  if(!csCan("tempban") || !csCanManage(username)){
-    alert("You cannot temporarily ban this player.");
-    return;
-  }
-
-  const minutes = Number(prompt("Ban duration in minutes (1–10080):","60"));
-  if(!Number.isFinite(minutes) || minutes < 1 || minutes > 10080) return;
-
-  const reason = prompt("Reason for the temporary ban:") || "No reason provided.";
-
-  const accounts = csAccounts();
-  const account = accounts[username];
-  if(!account) return;
-
-  account.banned = true;
-  account.banUntil = Date.now() + minutes*60*1000;
-  account.banReason = reason.slice(0,250);
-
-  csSaveAccounts(accounts);
-  csLog("Temporary ban",username,minutes+" minutes: "+reason);
-  csRefreshAll();
-};
-
-window.csPermanentBan = function(username){
-  if(!csCan("permanentban") || !csCanManage(username)){
-    alert("You cannot permanently ban this player.");
-    return;
-  }
-
-  const accounts = csAccounts();
-  const account = accounts[username];
-  if(!account) return;
-
-  if(account.banned){
-    if(!confirm("Unban " + username + "?")) return;
-    account.banned = false;
-    account.banUntil = 0;
-    account.banReason = "";
-    csLog("Player unbanned",username,"Ban removed");
-  }else{
-    const reason = prompt("Permanent ban reason:");
-    if(!reason) return;
-    if(!confirm("Permanently ban " + username + "?")) return;
-
-    account.banned = true;
-    account.banUntil = 0;
-    account.banReason = reason.slice(0,250);
-    csLog("Permanent ban",username,reason);
-  }
-
-  csSaveAccounts(accounts);
-  csRefreshAll();
-};
-
-/* ANNOUNCEMENTS */
-
-window.csSendAnnouncement = function(){
-  if(!csCan("announce")){
-    alert("You cannot send announcements.");
-    return;
-  }
-
-  const input = document.getElementById("csAnnouncementText");
-  const type = document.getElementById("csAnnouncementType")?.value || "normal";
-  const message = input?.value.trim();
-
-  if(!message){
-    alert("Write an announcement first.");
-    return;
-  }
-
-  const labels = {
-    normal:"📢 ANNOUNCEMENT",
-    update:"🆕 GAME UPDATE",
-    event:"🎉 SPECIAL EVENT",
-    warning:"⚠️ IMPORTANT NOTICE"
-  };
-
-  const messages = getChatMessages();
-
-  messages.push({
-    username:"CLICKSTORM STAFF",
-    text:(labels[type] || labels.normal)+"\n"+message,
-    time:Date.now(),
-    announcement:true,
-    announcementType:type,
-    by:currentUser
-  });
-
-  saveChatMessages(messages);
-  renderChat();
-
-  input.value = "";
-  csLog("Announcement sent","Everyone",message);
-  alert("Announcement sent!");
-};
-
-/* STAFF PROMOTIONS */
-
-function csRenderStaff(){
-  const container = document.getElementById("csStaffList");
-  if(!container) return;
-
-  container.innerHTML = "";
-
-  const accounts = csAccounts();
-
-  Object.keys(accounts).forEach(username=>{
-    if(!csIsStaff(username)) return;
-
-    const item = document.createElement("div");
-    item.className = "adminItem";
-
-    const title = document.createElement("b");
-    title.textContent = username + " — " + csRoleName(username);
-
-    item.appendChild(title);
-
-    if(!csCan("staff") || !csCanManage(username)){
-      const note = document.createElement("p");
-      note.className = "muted";
-      note.textContent = "This staff member cannot be managed by your rank.";
-      item.appendChild(note);
-      container.appendChild(item);
-      return;
-    }
-
-    const select = document.createElement("select");
-
-    const playerOption = document.createElement("option");
-    playerOption.value = "0";
-    playerOption.textContent = "Player";
-    select.appendChild(playerOption);
-
-    for(let tier=1;tier<=9;tier++){
-      const option = document.createElement("option");
-      option.value = String(tier);
-      option.textContent = "Tier "+tier+" - "+CS_TIERS[tier];
-      select.appendChild(option);
-    }
-
-    if(csIsOwner(currentUser)){
-      const option = document.createElement("option");
-      option.value = "10";
-      option.textContent = "Tier 10 - Co-Owner";
-      select.appendChild(option);
-    }
-
-    select.value = String(csTier(username));
-
-    const button = document.createElement("button");
-    button.textContent = "UPDATE RANK";
-    button.onclick = ()=>csChangeRank(username,Number(select.value));
-
-    item.append(select,button);
-    container.appendChild(item);
-  });
+function csPanelShell(container){
+  container.innerHTML=`
+    <div class="panel"><h2>🛡️ Staff Dashboard</h2>
+    <p>Welcome, ${csEscape(currentUser)}.</p>
+    <p><b>Your rank:</b> ${csEscape(csRoleName(currentUser))}</p>
+    <p class="muted">Your tools depend on your staff rank.</p></div>
+    <div class="panel"><h2>🔎 Player Directory</h2>
+    <input id="csPlayerSearch" placeholder="Search usernames..." style="width:95%;max-width:500px">
+    <button onclick="csRefreshPlayers()">SEARCH</button><div id="csPlayerResults"></div></div>
+    <div class="panel"><h2>📢 Announcements</h2>
+    <textarea id="csAnnouncementText" maxlength="300" placeholder="Write an announcement..." style="width:100%;min-height:90px"></textarea>
+    <select id="csAnnouncementType"><option value="normal">Normal announcement</option>
+    <option value="update">Game update</option><option value="event">Event announcement</option>
+    <option value="warning">Important notice</option></select>
+    <button onclick="csSendAnnouncement()">SEND ANNOUNCEMENT</button></div>
+    <div class="panel"><h2>📋 Staff Activity Logs</h2><div id="csActivityLogs"></div></div>`;
+  const search=document.getElementById("csPlayerSearch");
+  search.value=csPlayerSearch;
+  search.addEventListener("input",()=>{csPlayerSearch=search.value;csRenderPlayers()});
+  csRenderPlayers();csRenderLogs();
+}
+function renderAdminPanel(){
+  const c=document.getElementById("adminPlayerList");
+  if(!c||!currentUser||!csCan("view"))return;
+  csPanelShell(c);
+}
+function renderOwnerPanel(){
+  const c=document.getElementById("ownerPlayerList");
+  if(!c||!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
+  csPanelShell(c);
+  const staff=document.createElement("div");staff.className="panel";
+  staff.innerHTML='<h2>👑 Staff Management</h2><p>Manage staff ranks according to your permissions.</p><div id="csStaffList"></div>';
+  c.appendChild(staff);csRenderStaff();
+  csRenderOwnerTools(c);
 }
 
-window.csChangeRank = function(username,tier){
-  if(!csCan("staff") || !csCanManage(username)){
-    alert("You cannot manage this staff member.");
-    return;
+function csWarn(username){
+  if(!csCan("warn")||!csCanManage(username)){alert("You cannot warn this player.");return}
+  const reason=prompt("Enter the warning reason:");if(!reason||!reason.trim())return;
+  const a=csAccounts(),p=a[username];if(!p)return;
+  p.warnings=p.warnings||[];p.warnings.push({reason:reason.trim().slice(0,250),by:currentUser,time:Date.now()});
+  csSaveAccounts(a);csLog("Warning issued",username,reason);csRefreshAll();alert("Warning recorded.");
+}
+function csToggleMute(username){
+  if(!csCan("mute")||!csCanManage(username)){alert("You cannot mute this player.");return}
+  const a=csAccounts(),p=a[username];if(!p)return;
+  if(p.mutedUntil>Date.now()){p.mutedUntil=0;csLog("Player unmuted",username,"Mute removed")}
+  else{p.mutedUntil=Date.now()+10*60*1000;csLog("Player muted",username,"10 minute mute")}
+  csSaveAccounts(a);csRefreshAll();
+}
+function csKick(username){
+  if(!csCan("kick")||!csCanManage(username)){alert("You cannot kick this player.");return}
+  const a=csAccounts(),p=a[username];if(!p)return;
+  p.kickedUntil=Date.now()+60*1000;csSaveAccounts(a);
+  csLog("Player kicked",username,"One minute login cooldown");csRefreshAll();
+  alert(username+" has been kicked from the local game.");
+}
+function csTemporaryBan(username){
+  if(!csCan("tempban")||!csCanManage(username)){alert("You cannot temporarily ban this player.");return}
+  const minutes=Number(prompt("Ban duration in minutes (1–10080):","60"));
+  if(!Number.isFinite(minutes)||minutes<1||minutes>10080)return;
+  const reason=prompt("Reason for the temporary ban:")||"No reason provided.";
+  const a=csAccounts(),p=a[username];if(!p)return;
+  p.banned=true;p.banUntil=Date.now()+minutes*60000;p.banReason=reason.slice(0,250);
+  csSaveAccounts(a);csLog("Temporary ban",username,minutes+" minutes: "+reason);csRefreshAll();
+}
+function csPermanentBan(username){
+  if(!csCan("permanentban")||!csCanManage(username)){alert("You cannot permanently ban this player.");return}
+  const a=csAccounts(),p=a[username];if(!p)return;
+  if(p.banned){
+    if(!confirm("Unban "+username+"?"))return;
+    p.banned=false;p.banUntil=0;p.banReason="";csLog("Player unbanned",username,"Ban removed");
+  }else{
+    const reason=prompt("Permanent ban reason:");if(!reason)return;
+    if(!confirm("Permanently ban "+username+"?"))return;
+    p.banned=true;p.banUntil=0;p.banReason=reason.slice(0,250);
+    csLog("Permanent ban",username,reason);
   }
+  csSaveAccounts(a);csRefreshAll();
+}
+function csSendAnnouncement(){
+  if(!csCan("announce")){alert("You cannot send announcements.");return}
+  const input=document.getElementById("csAnnouncementText");
+  const type=document.getElementById("csAnnouncementType")?.value||"normal";
+  const message=input?.value.trim();if(!message){alert("Write an announcement first.");return}
+  const labels={normal:"📢 ANNOUNCEMENT",update:"🆕 GAME UPDATE",event:"🎉 SPECIAL EVENT",warning:"⚠️ IMPORTANT NOTICE"};
+  const messages=getChatMessages();
+  messages.push({username:"CLICKSTORM STAFF",text:(labels[type]||labels.normal)+"\n"+message.slice(0,300),time:Date.now(),announcement:true,by:currentUser});
+  saveChatMessages(messages);renderChat();input.value="";
+  csLog("Announcement sent","Everyone",message);alert("Announcement sent!");
+}
 
-  if(!Number.isInteger(tier) || tier < 0 || tier > 10){
-    alert("Invalid rank.");
-    return;
-  }
-
-  if(tier === 10 && !csIsOwner(currentUser)){
-    alert("Only the Owner can appoint a Co-Owner.");
-    return;
-  }
-
-  if(tier >= csLevel(currentUser) && !csIsOwner(currentUser)){
-    alert("You cannot appoint someone to your rank or higher.");
-    return;
-  }
-
-  const accounts = csAccounts();
-  const account = accounts[username];
-  if(!account || isAdminUsername(username)) return;
-
-  account.adminTier = tier;
-  account.role = tier === 10 ? "Co-Owner" : tier > 0 ? "Admin" : "Player";
-
-  csSaveAccounts(accounts);
-  csLog("Rank changed",username,"New rank: "+csRoleName(username));
-  csRefreshAll();
-
-  alert(username+" is now "+csRoleName(username)+".");
-};
-
-/* GAME EVENTS AND SETTINGS */
+function csRenderStaff(){
+  const c=document.getElementById("csStaffList");if(!c)return;c.innerHTML="";
+  const a=csAccounts();
+  Object.keys(a).forEach(username=>{
+    if(!csIsStaff(username))return;
+    const item=document.createElement("div");item.className="adminItem";
+    const title=document.createElement("b");title.textContent=username+" — "+csRoleName(username);
+    item.appendChild(title);
+    if(!csCanManageStaff(username)){
+      const note=document.createElement("p");note.className="muted";
+      note.textContent="This staff member cannot be managed by your rank.";
+      item.appendChild(note);c.appendChild(item);return;
+    }
+    const select=document.createElement("select");
+    const player=document.createElement("option");player.value="0";player.textContent="Player";select.appendChild(player);
+    for(let t=1;t<=9;t++){
+      const o=document.createElement("option");o.value=String(t);o.textContent="Tier "+t+" - "+CS_TIERS[t];select.appendChild(o);
+    }
+    if(csIsOwner(currentUser)){
+      const o=document.createElement("option");o.value="10";o.textContent="Tier 10 - Co-Owner";select.appendChild(o);
+    }
+    select.value=String(csTier(username));
+    const b=document.createElement("button");b.textContent="UPDATE RANK";
+    b.onclick=()=>csChangeRank(username,Number(select.value));
+    item.append(select,b);c.appendChild(item);
+  });
+}
+function csChangeRank(username,tier){
+  if(!csCanManageStaff(username)){alert("You cannot manage this staff member.");return}
+  if(!Number.isInteger(tier)||tier<0||tier>10){alert("Invalid rank.");return}
+  if(tier===10&&!csIsOwner(currentUser)){alert("Only the Owner can appoint a Co-Owner.");return}
+  if(tier>=csLevel(currentUser)&&!csIsOwner(currentUser)){alert("You cannot appoint someone to your rank or higher.");return}
+  const a=csAccounts(),p=a[username];if(!p||isAdminUsername(username))return;
+  p.adminTier=tier;p.role=tier===10?"Co-Owner":tier>0?"Admin":"Player";
+  csSaveAccounts(a);csLog("Rank changed",username,"New rank: "+csRoleName(username));
+  csRefreshAll();alert(username+" is now "+csRoleName(username)+".");
+}
 
 function csRenderOwnerTools(container){
-  if(!container || !csCan("events")) return;
-
-  const settings = csSettings();
-
-  const panel = document.createElement("div");
-  panel.className = "panel";
-
-  panel.innerHTML = `
+  if(!container||!csCan("events"))return;
+  const settings=csSettings(),panel=document.createElement("div");panel.className="panel";
+  panel.innerHTML=`
     <h2>🎉 Game Events & Controls</h2>
-    <p>Start special events and adjust the local game settings.</p>
-
+    <p>Start special events and adjust local game settings.</p>
     <button onclick="csStartEvent('double')">⚡ DOUBLE BOLTS EVENT</button>
     <button onclick="csStartEvent('triple')">🌟 TRIPLE BOLTS EVENT</button>
     <button onclick="csEndEvent()">END EVENT</button>
-
-    <p id="csEventStatus"></p>
-
-    <hr>
-    <h3>Game Multiplier</h3>
-    <select id="csMultiplier">
-      <option value="1">Normal x1</option>
-      <option value="2">x2</option>
-      <option value="3">x3</option>
-      <option value="5">x5</option>
-      <option value="10">x10</option>
-    </select>
+    <p id="csEventStatus"></p><hr><h3>Game Multiplier</h3>
+    <select id="csMultiplier"><option value="1">Normal x1</option><option value="2">x2</option>
+    <option value="3">x3</option><option value="5">x5</option><option value="10">x10</option></select>
     <button onclick="csSetMultiplier()">SET MULTIPLIER</button>
-
-    <hr>
-    <h3>Maintenance Mode</h3>
+    <hr><h3>Maintenance Mode</h3>
     <p>Prevents normal players from logging in on this browser.</p>
     <button class="dangerButton" onclick="csToggleMaintenance()">TOGGLE MAINTENANCE</button>
-
-    <hr>
-    <h3>📊 Staff Overview</h3>
-    <p id="csStaffOverview"></p>
-  `;
-
+    <hr><h3>📊 Staff Overview</h3><p id="csStaffOverview"></p>`;
   container.appendChild(panel);
-
-  const multiplier = document.getElementById("csMultiplier");
-  multiplier.value = String(settings.multiplier || 1);
-
-  const eventStatus = document.getElementById("csEventStatus");
-  eventStatus.textContent = settings.event ?
-    "Current event: "+settings.event : "No event is active.";
-
-  const accounts = csAccounts();
-  const total = Object.keys(accounts).length;
-  const staff = Object.keys(accounts).filter(csIsStaff).length;
-  document.getElementById("csStaffOverview").textContent =
-    "Total accounts: "+total+" | Staff accounts: "+staff;
+  document.getElementById("csMultiplier").value=String(settings.multiplier||1);
+  document.getElementById("csEventStatus").textContent=settings.event?"Current event: "+settings.event:"No event is active.";
+  const accounts=csAccounts(),names=Object.keys(accounts);
+  document.getElementById("csStaffOverview").textContent="Total accounts: "+names.length+" | Staff accounts: "+names.filter(csIsStaff).length;
 }
-
-window.csStartEvent = function(type){
-  if(!csCan("events")){
-    alert("Your rank cannot start events.");
-    return;
-  }
-
-  const settings = csSettings();
-  settings.event = type;
-  settings.eventEnds = Date.now()+60*60*1000;
-  settings.multiplier = type === "double" ? 2 : 3;
-
-  csSaveSettings(settings);
-  csLog("Event started","Everyone",type+" Bolts event");
-  csRefreshAll();
-  alert("Event started!");
-};
-
-window.csEndEvent = function(){
-  if(!csCan("events")) return;
-
-  const settings = csSettings();
-  settings.event = "";
-  settings.eventEnds = 0;
-  settings.multiplier = 1;
-
-  csSaveSettings(settings);
-  csLog("Event ended","Everyone","Event ended");
-  csRefreshAll();
-};
-
-window.csSetMultiplier = function(){
-  if(!csCan("events")) return;
-
-  const multiplier = Number(document.getElementById("csMultiplier")?.value || 1);
-  if(![1,2,3,5,10].includes(multiplier)) return;
-
-  const settings = csSettings();
-  settings.multiplier = multiplier;
-  csSaveSettings(settings);
-
-  csLog("Multiplier changed","Everyone","x"+multiplier);
-  alert("Game multiplier set to x"+multiplier+".");
-};
-
-window.csToggleMaintenance = function(){
-  if(!csIsOwner(currentUser)){
-    alert("Only the Owner can change maintenance mode.");
-    return;
-  }
-
-  const settings = csSettings();
-  settings.maintenance = !settings.maintenance;
-  csSaveSettings(settings);
-
-  csLog("Maintenance mode changed","Everyone",
-    settings.maintenance ? "Enabled" : "Disabled");
-
-  alert("Maintenance mode: "+(settings.maintenance ? "ON" : "OFF"));
-};
-
+function csStartEvent(type){
+  if(!csCan("events"))return;
+  const s=csSettings();s.event=type;s.eventEnds=Date.now()+3600000;s.multiplier=type==="double"?2:3;
+  csSaveSettings(s);csLog("Event started","Everyone",type+" Bolts event");csRefreshAll();alert("Event started!");
+}
+function csEndEvent(){
+  if(!csCan("events"))return;
+  const s=csSettings();s.event="";s.eventEnds=0;s.multiplier=1;
+  csSaveSettings(s);csLog("Event ended","Everyone","Event ended");csRefreshAll();
+}
+function csSetMultiplier(){
+  if(!csCan("events"))return;
+  const m=Number(document.getElementById("csMultiplier")?.value||1);
+  if(![1,2,3,5,10].includes(m))return;
+  const s=csSettings();s.multiplier=m;csSaveSettings(s);
+  csLog("Multiplier changed","Everyone","x"+m);alert("Game multiplier set to x"+m+".");
+}
+function csToggleMaintenance(){
+  if(!csIsOwner(currentUser)){alert("Only the Owner can change maintenance mode.");return}
+  const s=csSettings();s.maintenance=!s.maintenance;csSaveSettings(s);
+  csLog("Maintenance mode changed","Everyone",s.maintenance?"Enabled":"Disabled");
+  alert("Maintenance mode: "+(s.maintenance?"ON":"OFF"));
+}
 function csRenderLogs(){
-  const container = document.getElementById("csActivityLogs");
-  if(!container) return;
-
-  container.innerHTML = "";
-
-  const logs = csLogs().slice().reverse().slice(0,30);
-
-  if(!logs.length){
-    container.textContent = "No staff activity recorded yet.";
-    return;
-  }
-
+  const c=document.getElementById("csActivityLogs");if(!c)return;c.innerHTML="";
+  const logs=csLogs().slice().reverse().slice(0,30);
+  if(!logs.length){c.textContent="No staff activity recorded yet.";return}
   logs.forEach(log=>{
-    const item = document.createElement("div");
-    item.className = "adminItem";
-
-    const title = document.createElement("b");
-    title.textContent = log.action+" — "+log.target;
-
-    const detail = document.createElement("p");
-    detail.textContent = log.details || "";
-
-    const time = document.createElement("small");
-    time.textContent = "By "+log.by+" • "+new Date(log.time).toLocaleString();
-
-    item.append(title,detail,time);
-    container.appendChild(item);
+    const item=document.createElement("div");item.className="adminItem";
+    const title=document.createElement("b");title.textContent=log.action+" — "+log.target;
+    const detail=document.createElement("p");detail.textContent=log.details||"";
+    const time=document.createElement("small");time.textContent="By "+log.by+" • "+new Date(log.time).toLocaleString();
+    item.append(title,detail,time);c.appendChild(item);
   });
 }
+function csRefreshAll(){
+  csNormalize();csRenderPlayers();csRenderStaff();csRenderLogs();
+  renderAdminPanel();renderOwnerPanel();
+}
 
-window.csRefreshAll = function(){
-  csNormalize();
-  csRenderPlayers();
-  csRenderStaff();
-  csRenderLogs();
-  renderAdminPanel();
-  renderOwnerPanel();
-};
-
-/* OVERRIDE PAGE ACCESS */
-
-window.showPage = function(page,button){
-  if(!currentUser) return;
-
-  if(page === "adminPanel" && !csCan("view")){
-    alert("Your rank cannot open this panel.");
-    return;
-  }
-
-  if(page === "ownerPanel" &&
-    !csIsOwner(currentUser) && !csIsCoOwner(currentUser)){
-    alert("Only the Owner and Co-Owner can open this panel.");
-    return;
-  }
-
-  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-
-  const target = document.getElementById(page);
-  if(!target) return;
-
-  target.classList.remove("hidden");
-
-  document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
-  if(button) button.classList.add("active");
-
-  if(page==="shop") renderShop();
-  if(page==="eggs") renderEggs();
-  if(page==="pets") renderPets();
-  if(page==="quests") renderQuests();
-  if(page==="chat") renderChat();
-  if(page==="adminPanel") renderAdminPanel();
-  if(page==="ownerPanel") renderOwnerPanel();
-
-  updateAll();
-};
-
-/* MULTIPLIER INTEGRATION */
-
-const csOriginalMultiplier = totalMultiplier;
-
-window.totalMultiplier = function(){
-  const settings = csSettings();
-
-  if(settings.eventEnds && Date.now() >= settings.eventEnds){
-    settings.event = "";
-    settings.eventEnds = 0;
-    settings.multiplier = 1;
-    csSaveSettings(settings);
-  }
-
-  return csOriginalMultiplier() * (Number(settings.multiplier) || 1);
-};
-
-/* CHAT MUTE CHECK */
-
-const csOriginalSendChat = sendChatMessage;
-
-window.sendChatMessage = function(event){
-  if(currentUser){
-    const accounts = csAccounts();
-    const account = accounts[currentUser];
-
-    if(account?.mutedUntil > Date.now()){
-      event.preventDefault();
-      alert("You are muted until "+new Date(account.mutedUntil).toLocaleString());
-      return;
-    }
-  }
-
-  csOriginalSendChat(event);
-};
-
-/* LOGIN SECURITY CHECKS */
-
-const csOriginalLogin = login;
-
-window.login = function(){
-  const username = document.getElementById("usernameInput").value.trim();
-  const accounts = csAccounts();
-  const account = accounts[username];
-
-  if(account?.banned && account.banUntil && Date.now() >= account.banUntil){
-    account.banned = false;
-    account.banUntil = 0;
-    account.banReason = "";
-    csSaveAccounts(accounts);
-  }
-
-  if(account?.banned){
-    loginMessage("This account is banned. Reason: "+(account.banReason || "Not provided"));
-    return;
-  }
-
-  if(account?.kickedUntil > Date.now()){
-    loginMessage("You were kicked. Try again later.");
-    return;
-  }
-
-  const settings = csSettings();
-  if(settings.maintenance && !isAdminUsername(username)){
-    loginMessage("CLICKSTORM is currently in maintenance mode.");
-    return;
-  }
-
-  csOriginalLogin();
-};
-
-/* CREATE ACCOUNT ROLE DEFAULTS */
-
-const csOriginalCreateAccount = createAccount;
-
-window.createAccount = function(){
-  const username = document.getElementById("usernameInput").value.trim();
-
-  if(csSettings().maintenance && !isAdminUsername(username)){
-    loginMessage("New accounts are temporarily disabled during maintenance.");
-    return;
-  }
-
-  csOriginalCreateAccount();
-
-  if(currentUser){
-    const accounts = getAccounts();
-    if(accounts[currentUser]){
-      accounts[currentUser].adminTier = 0;
-      if(!isAdminUsername(currentUser)) accounts[currentUser].role = "Player";
-      saveAccounts(accounts);
-    }
-  }
-};
-
-/* PROTECT OWNER ACCOUNT FROM DELETION */
-
-const csOriginalDeleteAccount = deleteAccount;
-
-window.deleteAccount = function(){
-  if(currentUser && isAdminUsername(currentUser)){
-    alert("The CLICKSTORM Owner account cannot be deleted.");
-    return;
-  }
-
-  csOriginalDeleteAccount();
-};
-
-/* STARTUP ROLE MIGRATION */
-
+window.addEventListener("beforeunload",saveGame);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveGame()});
 csNormalize();
-
-})();
-
-  
+</script>
 </body>
 </html>
