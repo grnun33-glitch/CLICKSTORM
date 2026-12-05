@@ -192,7 +192,15 @@ input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px
         <button onclick="saveGame()">💾 SAVE GAME</button>
         <button onclick="exportSave()">EXPORT SAVE</button>
         <button onclick="resetProgress()">RESET PROGRESS</button>
+
         <hr>
+
+        <h3>🗑️ Account Management</h3>
+        <button class="dangerButton" onclick="deleteAccount()">DELETE ACCOUNT</button>
+        <p class="muted">Permanently deletes your account and its progress from this browser. This cannot be undone.</p>
+
+        <hr>
+
         <h3>🎵 Background Music</h3>
         <p>Chill lo-fi, ambient sounds, and retro-style melodies.</p>
         <button id="musicButton" class="musicButton" onclick="toggleMusic()">🎵 MUSIC: OFF</button>
@@ -271,9 +279,6 @@ function getPlayerRole(username){
   return accounts[username]?.role || "Player";
 }
 
-// ThunderCore26 is always the Owner.
-// Existing extra Owner accounts are changed to Player.
-// Existing Admin accounts stay Admin; all other accounts stay Player.
 function normalizeAccountRoles(accounts){
   Object.keys(accounts).forEach(username=>{
     const account = accounts[username];
@@ -326,7 +331,6 @@ function login(){
     return;
   }
 
-  // Normalize roles before checking bans so ThunderCore26 is restored as Owner.
   accounts = normalizeAccountRoles(accounts);
   saveAccounts(accounts);
   account = accounts[username];
@@ -1096,6 +1100,54 @@ function resetProgress(){
   renderPets();
   renderQuests();
   updateAll();
+}
+
+// -------------------------------
+// DELETE ACCOUNT
+// -------------------------------
+
+function deleteAccount(){
+  if(!currentUser) return;
+
+  // Protect the Owner account.
+  if(isAdminUsername(currentUser)){
+    alert("The CLICKSTORM Owner account cannot be deleted!");
+    return;
+  }
+
+  const password = prompt("Enter your password to delete your account:");
+
+  if(password === null) return;
+
+  const accounts = getAccounts();
+  const account = accounts[currentUser];
+
+  if(!account || account.password !== password){
+    alert("Incorrect password. Your account was not deleted.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are you absolutely sure? Your account and all its progress will be permanently deleted."
+  );
+
+  if(!confirmed) return;
+
+  // Remove only the currently logged-in account.
+  delete accounts[currentUser];
+  saveAccounts(accounts);
+
+  // Stop game timers and music.
+  stopTimers();
+  stopMusic();
+
+  // Clear the current session.
+  currentUser = null;
+  state = defaultState();
+
+  alert("Your CLICKSTORM account has been deleted.");
+
+  location.reload();
 }
 
 // --------------------------------
