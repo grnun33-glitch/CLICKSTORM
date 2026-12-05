@@ -550,6 +550,27 @@ function defaultState() {
   };
 }
 
+
+// CLICKSTORM SAVE VERSION
+const SAVE_VERSION = 2;
+
+// Load saves and keep older progress compatible
+function loadPlayerSave(saved) {
+  const loaded = Object.assign(defaultState(), saved || {});
+
+  // Convert older coin saves into Bolts if needed
+  if (saved && saved.Bolts === undefined && saved.coins !== undefined) {
+    loaded.Bolts = saved.coins;
+  }
+
+  loaded.Bolts = Number(loaded.Bolts) || 0;
+  loaded.totalEarned = Number(loaded.totalEarned) || 0;
+  loaded.clicks = Number(loaded.clicks) || 0;
+
+  return loaded;
+}
+
+
 function login() {
   const username = document.getElementById("usernameInput").value.trim();
   const password = document.getElementById("passwordInput").value;
