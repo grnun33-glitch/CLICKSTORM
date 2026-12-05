@@ -1446,5 +1446,998 @@ document.addEventListener("visibilitychange",()=>{
 });
 </script>
 
+
+/* =========================================================
+   CLICKSTORM ADVANCED ADMIN + OWNER SYSTEM
+   Paste this block immediately before the existing </script>
+   ========================================================= */
+
+(function(){
+
+const CS_TIERS = {
+  1:"Trial Admin",
+  2:"Junior Admin",
+  3:"Moderator",
+  4:"Senior Moderator",
+  5:"Head Moderator",
+  6:"Junior Administrator",
+  7:"Senior Administrator",
+  8:"Head Administrator",
+  9:"Executive Admin",
+  10:"Co-Owner"
+};
+
+const CS_LOG_KEY = "clickstorm_staff_logs";
+const CS_SETTINGS_KEY = "clickstorm_staff_settings";
+
+let csPlayerSearch = "";
+
+function csSettings(){
+  try{
+    return JSON.parse(localStorage.getItem(CS_SETTINGS_KEY) || "{}");
+  }catch(e){
+    return {};
+  }
+}
+
+function csSaveSettings(settings){
+  localStorage.setItem(CS_SETTINGS_KEY,JSON.stringify(settings));
+}
+
+function csLogs(){
+  try{
+    return JSON.parse(localStorage.getItem(CS_LOG_KEY) || "[]");
+  }catch(e){
+    return [];
+  }
+}
+
+function csLog(action,target,details){
+  const logs = csLogs();
+
+  logs.push({
+    by:currentUser || "System",
+    action:action,
+    target:target || "-",
+    details:details || "",
+    time:Date.now()
+  });
+
+  localStorage.setItem(CS_LOG_KEY,JSON.stringify(logs.slice(-300)));
+}
+
+function csAccounts(){
+  return normalizeAccountRoles(getAccounts());
+}
+
+function csSaveAccounts(accounts){
+  saveAccounts(accounts);
+}
+
+function csRole(username){
+  const accounts = csAccounts();
+  return accounts[username]?.role || "Player";
+}
+
+function csTier(username){
+  const accounts = csAccounts();
+  return Number(accounts[username]?.adminTier || 0);
+}
+
+function csIsOwner(username){
+  return isAdminUsername(username) || csRole(username) === "Owner";
+}
+
+function csIsCoOwner(username){
+  return csRole(username) === "Co-Owner";
+}
+
+function csIsStaff(username){
+  return csIsOwner(username) ||
+    csIsCoOwner(username) ||
+    csTier(username) >= 1;
+}
+
+function csLevel(username){
+  if(csIsOwner(username)) return 99;
+  if(csIsCoOwner(username)) return 10;
+  return csTier(username);
+}
+
+function csCan(permission){
+  if(!currentUser) return false;
+
+  const level = csLevel(currentUser);
+
+  const required = {
+    view:1,
+    announce:1,
+    warn:2,
+    mute:3,
+    kick:4,
+    tempban:5,
+    manageJunior:6,
+    permanentban:7,
+    events:8,
+    staff:9,
+    owner:99
+  };
+
+  return level >= (required[permission] || 999);
+}
+
+function csCanManage(target){
+  if(!currentUser || !target || target === currentUser) return false;
+
+  if(csIsOwner(currentUser)) return !csIsOwner(target);
+
+  if(csIsCoOwner(currentUser)){
+    return !csIsOwner(target) && !csIsCoOwner(target);
+  }
+
+  const myLevel = csLevel(currentUser);
+  const theirLevel = csLevel(target);
+
+  return myLevel >= 6 &&
+    theirLevel < myLevel &&
+    !csIsOwner(target) &&
+    !csIsCoOwner(target);
+}
+
+function csRoleName(username){
+  if(csIsOwner(username)) return "Owner";
+  if(csIsCoOwner(username)) return "Tier 10 - Co-Owner";
+
+  const tier = csTier(username);
+  return tier > 0 ? "Tier " + tier + " - " + CS_TIERS[tier] : "Player";
+}
+
+function csEscape(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+/* UPGRADE OLD ACCOUNT ROLES */
+
+function csNormalize(){
+  const accounts = getAccounts();
+
+  Object.keys(accounts).forEach(username=>{
+    const account = accounts[username];
+    if(!account || typeof account !== "object") return;
+
+    if(isAdminUsername(username)){
+      account.role = "Owner";
+      account.adminTier = 0;
+      account.banned = false;
+      return;
+    }
+
+    if(account.role === "Owner"){
+      account.role = "Player";
+    }
+
+    if(account.role === "Co-Owner"){
+      account.adminTier = 10;
+    }
+
+    if(account.role === "Admin"){
+      account.adminTier = Math.min(9,Math.max(1,
+        Number(account.adminTier) || 1));
+    }
+
+    if(Number(account.adminTier) === 10){
+      account.role = "Co-Owner";
+    }else if(Number(account.adminTier) >= 1){
+      account.role = "Admin";
+    }else{
+      account.role = "Player";
+      account.adminTier = 0;
+    }
+
+    if(typeof account.banned !== "boolean") account.banned = false;
+    if(!Array.isArray(account.warnings)) account.warnings = [];
+    if(!Array.isArray(account.moderationNotes)) account.moderationNotes = [];
+  });
+
+  saveAccounts(accounts);
+  return accounts;
+}
+
+/* ROLE DISPLAY AND NAVIGATION */
+
+window.updateRoleUI = function(){
+  if(!currentUser) return;
+
+  csNormalize();
+
+  const roleText = csRoleName(currentUser);
+  const sideRole = document.getElementById("sideRole");
+
+  if(sideRole) sideRole.textContent = roleText;
+
+  const adminButton = document.getElementById("navAdmin");
+  const ownerButton = document.getElementById("navOwner");
+
+  if(adminButton) adminButton.classList.toggle("hidden",!csIsStaff(currentUser));
+
+  if(ownerButton){
+    ownerButton.classList.toggle("hidden",
+      !csIsOwner(currentUser) && !csIsCoOwner(currentUser));
+  }
+
+  renderAdminPanel();
+  renderOwnerPanel();
+};
+
+/* SHARED ADMIN PANEL */
+
+function csPanelShell(container){
+  container.innerHTML = `
+    <div class="panel">
+      <h2>🛡️ Staff Dashboard</h2>
+      <p>Welcome, ${csEscape(currentUser)}.</p>
+      <p><b>Your rank:</b> ${csEscape(csRoleName(currentUser))}</p>
+      <p class="muted">Your tools depend on your staff rank.</p>
+    </div>
+
+    <div class="panel">
+      <h2>🔎 Player Directory</h2>
+      <input id="csPlayerSearch" placeholder="Search usernames..."
+        style="width:95%;max-width:500px">
+      <button onclick="csRefreshPlayers()">SEARCH</button>
+      <div id="csPlayerResults"></div>
+    </div>
+
+    <div class="panel">
+      <h2>📢 Announcements</h2>
+      <textarea id="csAnnouncementText" maxlength="300"
+        placeholder="Write an announcement..."
+        style="width:100%;min-height:90px;padding:12px;border:2px solid #30264c;border-radius:10px"></textarea>
+      <select id="csAnnouncementType">
+        <option value="normal">Normal announcement</option>
+        <option value="update">Game update</option>
+        <option value="event">Event announcement</option>
+        <option value="warning">Important notice</option>
+      </select>
+      <button onclick="csSendAnnouncement()">SEND ANNOUNCEMENT</button>
+    </div>
+
+    <div class="panel">
+      <h2>📋 Staff Activity Logs</h2>
+      <div id="csActivityLogs"></div>
+    </div>
+  `;
+
+  const search = document.getElementById("csPlayerSearch");
+  search.value = csPlayerSearch;
+
+  search.addEventListener("input",()=>{
+    csPlayerSearch = search.value;
+    csRenderPlayers();
+  });
+
+  csRenderPlayers();
+  csRenderLogs();
+}
+
+window.renderAdminPanel = function(){
+  const container = document.getElementById("adminPlayerList");
+  if(!container || !currentUser || !csCan("view")) return;
+
+  container.innerHTML = "";
+  csPanelShell(container);
+};
+
+window.renderOwnerPanel = function(){
+  const container = document.getElementById("ownerPlayerList");
+  if(!container || !currentUser ||
+    (!csIsOwner(currentUser) && !csIsCoOwner(currentUser))) return;
+
+  container.innerHTML = "";
+
+  csPanelShell(container);
+
+  const ownerTools = document.createElement("div");
+  ownerTools.className = "panel";
+  ownerTools.innerHTML = `
+    <h2>👑 Staff Management</h2>
+    <p>Promote and manage staff members according to your rank.</p>
+    <div id="csStaffList"></div>
+  `;
+
+  container.appendChild(ownerTools);
+  csRenderStaff();
+  csRenderOwnerTools(container);
+};
+
+function csRenderPlayers(){
+  const results = document.getElementById("csPlayerResults");
+  if(!results) return;
+
+  results.innerHTML = "";
+
+  const accounts = csAccounts();
+  const names = Object.keys(accounts).filter(name=>
+    name.toLowerCase().includes(csPlayerSearch.toLowerCase())
+  );
+
+  if(!names.length){
+    results.textContent = "No matching players found.";
+    return;
+  }
+
+  names.forEach(username=>{
+    const account = accounts[username];
+    const item = document.createElement("div");
+    item.className = "adminItem";
+
+    const title = document.createElement("h3");
+    title.textContent = username;
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Rank: " + csRoleName(username) +
+      " | Status: " + (account.banned ? "Banned" : "Active") +
+      " | Warnings: " + (account.warnings || []).length;
+
+    const buttons = document.createElement("div");
+    buttons.className = "adminActions";
+
+    const profile = document.createElement("button");
+    profile.textContent = "VIEW PROFILE";
+    profile.onclick = ()=>csViewProfile(username);
+
+    buttons.appendChild(profile);
+
+    if(csCan("warn") && csCanManage(username)){
+      const warn = document.createElement("button");
+      warn.textContent = "WARN";
+      warn.onclick = ()=>csWarn(username);
+      buttons.appendChild(warn);
+    }
+
+    if(csCan("mute") && csCanManage(username)){
+      const mute = document.createElement("button");
+      mute.textContent = account.mutedUntil > Date.now() ? "UNMUTE" : "MUTE";
+      mute.onclick = ()=>csToggleMute(username);
+      buttons.appendChild(mute);
+    }
+
+    if(csCan("kick") && csCanManage(username)){
+      const kick = document.createElement("button");
+      kick.textContent = "KICK";
+      kick.className = "dangerButton";
+      kick.onclick = ()=>csKick(username);
+      buttons.appendChild(kick);
+    }
+
+    if(csCan("tempban") && csCanManage(username)){
+      const ban = document.createElement("button");
+      ban.textContent = "TEMP BAN";
+      ban.className = "dangerButton";
+      ban.onclick = ()=>csTemporaryBan(username);
+      buttons.appendChild(ban);
+    }
+
+    if(csCan("permanentban") && csCanManage(username)){
+      const ban = document.createElement("button");
+      ban.textContent = account.banned ? "UNBAN" : "PERMANENT BAN";
+      ban.className = account.banned ? "goodButton" : "dangerButton";
+      ban.onclick = ()=>csPermanentBan(username);
+      buttons.appendChild(ban);
+    }
+
+    item.append(title,details,buttons);
+    results.appendChild(item);
+  });
+}
+
+window.csRefreshPlayers = function(){
+  csPlayerSearch = document.getElementById("csPlayerSearch")?.value || "";
+  csRenderPlayers();
+};
+
+window.csViewProfile = function(username){
+  const accounts = csAccounts();
+  const account = accounts[username];
+
+  if(!account) return;
+
+  const playerState = account.state || {};
+  const warnings = account.warnings || [];
+
+  alert(
+    "PLAYER PROFILE\n\n" +
+    "Username: " + username + "\n" +
+    "Rank: " + csRoleName(username) + "\n" +
+    "Status: " + (account.banned ? "Banned" : "Active") + "\n" +
+    "Bolts: " + (playerState.Bolts || 0) + "\n" +
+    "Rebirths: " + (playerState.rebirths || 0) + "\n" +
+    "Clicks: " + (playerState.clicks || 0) + "\n" +
+    "Pets: " + ((playerState.pets || []).length) + "\n" +
+    "Warnings: " + warnings.length
+  );
+
+  csLog("Viewed player profile",username,"Profile inspected");
+};
+
+/* MODERATION */
+
+window.csWarn = function(username){
+  if(!csCan("warn") || !csCanManage(username)){
+    alert("You do not have permission to warn this player.");
+    return;
+  }
+
+  const reason = prompt("Enter the warning reason:");
+  if(!reason || !reason.trim()) return;
+
+  const accounts = csAccounts();
+  const account = accounts[username];
+  if(!account) return;
+
+  account.warnings = account.warnings || [];
+  account.warnings.push({
+    reason:reason.trim().slice(0,250),
+    by:currentUser,
+    time:Date.now()
+  });
+
+  csSaveAccounts(accounts);
+  csLog("Warning issued",username,reason);
+  csRefreshAll();
+  alert("Warning recorded for " + username + ".");
+};
+
+window.csToggleMute = function(username){
+  if(!csCan("mute") || !csCanManage(username)){
+    alert("You cannot mute this player.");
+    return;
+  }
+
+  const accounts = csAccounts();
+  const account = accounts[username];
+  if(!account) return;
+
+  if(account.mutedUntil > Date.now()){
+    account.mutedUntil = 0;
+    csLog("Player unmuted",username,"Mute removed");
+  }else{
+    account.mutedUntil = Date.now() + 10*60*1000;
+    csLog("Player muted",username,"10 minute mute");
+  }
+
+  csSaveAccounts(accounts);
+  csRefreshAll();
+};
+
+window.csKick = function(username){
+  if(!csCan("kick") || !csCanManage(username)){
+    alert("You cannot kick this player.");
+    return;
+  }
+
+  const accounts = csAccounts();
+  const account = accounts[username];
+  if(!account) return;
+
+  account.kickedUntil = Date.now() + 60*1000;
+  csSaveAccounts(accounts);
+  csLog("Player kicked",username,"One minute login cooldown");
+  csRefreshAll();
+
+  alert(username + " has been kicked from the local game.");
+};
+
+window.csTemporaryBan = function(username){
+  if(!csCan("tempban") || !csCanManage(username)){
+    alert("You cannot temporarily ban this player.");
+    return;
+  }
+
+  const minutes = Number(prompt("Ban duration in minutes (1–10080):","60"));
+  if(!Number.isFinite(minutes) || minutes < 1 || minutes > 10080) return;
+
+  const reason = prompt("Reason for the temporary ban:") || "No reason provided.";
+
+  const accounts = csAccounts();
+  const account = accounts[username];
+  if(!account) return;
+
+  account.banned = true;
+  account.banUntil = Date.now() + minutes*60*1000;
+  account.banReason = reason.slice(0,250);
+
+  csSaveAccounts(accounts);
+  csLog("Temporary ban",username,minutes+" minutes: "+reason);
+  csRefreshAll();
+};
+
+window.csPermanentBan = function(username){
+  if(!csCan("permanentban") || !csCanManage(username)){
+    alert("You cannot permanently ban this player.");
+    return;
+  }
+
+  const accounts = csAccounts();
+  const account = accounts[username];
+  if(!account) return;
+
+  if(account.banned){
+    if(!confirm("Unban " + username + "?")) return;
+    account.banned = false;
+    account.banUntil = 0;
+    account.banReason = "";
+    csLog("Player unbanned",username,"Ban removed");
+  }else{
+    const reason = prompt("Permanent ban reason:");
+    if(!reason) return;
+    if(!confirm("Permanently ban " + username + "?")) return;
+
+    account.banned = true;
+    account.banUntil = 0;
+    account.banReason = reason.slice(0,250);
+    csLog("Permanent ban",username,reason);
+  }
+
+  csSaveAccounts(accounts);
+  csRefreshAll();
+};
+
+/* ANNOUNCEMENTS */
+
+window.csSendAnnouncement = function(){
+  if(!csCan("announce")){
+    alert("You cannot send announcements.");
+    return;
+  }
+
+  const input = document.getElementById("csAnnouncementText");
+  const type = document.getElementById("csAnnouncementType")?.value || "normal";
+  const message = input?.value.trim();
+
+  if(!message){
+    alert("Write an announcement first.");
+    return;
+  }
+
+  const labels = {
+    normal:"📢 ANNOUNCEMENT",
+    update:"🆕 GAME UPDATE",
+    event:"🎉 SPECIAL EVENT",
+    warning:"⚠️ IMPORTANT NOTICE"
+  };
+
+  const messages = getChatMessages();
+
+  messages.push({
+    username:"CLICKSTORM STAFF",
+    text:(labels[type] || labels.normal)+"\n"+message,
+    time:Date.now(),
+    announcement:true,
+    announcementType:type,
+    by:currentUser
+  });
+
+  saveChatMessages(messages);
+  renderChat();
+
+  input.value = "";
+  csLog("Announcement sent","Everyone",message);
+  alert("Announcement sent!");
+};
+
+/* STAFF PROMOTIONS */
+
+function csRenderStaff(){
+  const container = document.getElementById("csStaffList");
+  if(!container) return;
+
+  container.innerHTML = "";
+
+  const accounts = csAccounts();
+
+  Object.keys(accounts).forEach(username=>{
+    if(!csIsStaff(username)) return;
+
+    const item = document.createElement("div");
+    item.className = "adminItem";
+
+    const title = document.createElement("b");
+    title.textContent = username + " — " + csRoleName(username);
+
+    item.appendChild(title);
+
+    if(!csCan("staff") || !csCanManage(username)){
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "This staff member cannot be managed by your rank.";
+      item.appendChild(note);
+      container.appendChild(item);
+      return;
+    }
+
+    const select = document.createElement("select");
+
+    const playerOption = document.createElement("option");
+    playerOption.value = "0";
+    playerOption.textContent = "Player";
+    select.appendChild(playerOption);
+
+    for(let tier=1;tier<=9;tier++){
+      const option = document.createElement("option");
+      option.value = String(tier);
+      option.textContent = "Tier "+tier+" - "+CS_TIERS[tier];
+      select.appendChild(option);
+    }
+
+    if(csIsOwner(currentUser)){
+      const option = document.createElement("option");
+      option.value = "10";
+      option.textContent = "Tier 10 - Co-Owner";
+      select.appendChild(option);
+    }
+
+    select.value = String(csTier(username));
+
+    const button = document.createElement("button");
+    button.textContent = "UPDATE RANK";
+    button.onclick = ()=>csChangeRank(username,Number(select.value));
+
+    item.append(select,button);
+    container.appendChild(item);
+  });
+}
+
+window.csChangeRank = function(username,tier){
+  if(!csCan("staff") || !csCanManage(username)){
+    alert("You cannot manage this staff member.");
+    return;
+  }
+
+  if(!Number.isInteger(tier) || tier < 0 || tier > 10){
+    alert("Invalid rank.");
+    return;
+  }
+
+  if(tier === 10 && !csIsOwner(currentUser)){
+    alert("Only the Owner can appoint a Co-Owner.");
+    return;
+  }
+
+  if(tier >= csLevel(currentUser) && !csIsOwner(currentUser)){
+    alert("You cannot appoint someone to your rank or higher.");
+    return;
+  }
+
+  const accounts = csAccounts();
+  const account = accounts[username];
+  if(!account || isAdminUsername(username)) return;
+
+  account.adminTier = tier;
+  account.role = tier === 10 ? "Co-Owner" : tier > 0 ? "Admin" : "Player";
+
+  csSaveAccounts(accounts);
+  csLog("Rank changed",username,"New rank: "+csRoleName(username));
+  csRefreshAll();
+
+  alert(username+" is now "+csRoleName(username)+".");
+};
+
+/* GAME EVENTS AND SETTINGS */
+
+function csRenderOwnerTools(container){
+  if(!container || !csCan("events")) return;
+
+  const settings = csSettings();
+
+  const panel = document.createElement("div");
+  panel.className = "panel";
+
+  panel.innerHTML = `
+    <h2>🎉 Game Events & Controls</h2>
+    <p>Start special events and adjust the local game settings.</p>
+
+    <button onclick="csStartEvent('double')">⚡ DOUBLE BOLTS EVENT</button>
+    <button onclick="csStartEvent('triple')">🌟 TRIPLE BOLTS EVENT</button>
+    <button onclick="csEndEvent()">END EVENT</button>
+
+    <p id="csEventStatus"></p>
+
+    <hr>
+    <h3>Game Multiplier</h3>
+    <select id="csMultiplier">
+      <option value="1">Normal x1</option>
+      <option value="2">x2</option>
+      <option value="3">x3</option>
+      <option value="5">x5</option>
+      <option value="10">x10</option>
+    </select>
+    <button onclick="csSetMultiplier()">SET MULTIPLIER</button>
+
+    <hr>
+    <h3>Maintenance Mode</h3>
+    <p>Prevents normal players from logging in on this browser.</p>
+    <button class="dangerButton" onclick="csToggleMaintenance()">TOGGLE MAINTENANCE</button>
+
+    <hr>
+    <h3>📊 Staff Overview</h3>
+    <p id="csStaffOverview"></p>
+  `;
+
+  container.appendChild(panel);
+
+  const multiplier = document.getElementById("csMultiplier");
+  multiplier.value = String(settings.multiplier || 1);
+
+  const eventStatus = document.getElementById("csEventStatus");
+  eventStatus.textContent = settings.event ?
+    "Current event: "+settings.event : "No event is active.";
+
+  const accounts = csAccounts();
+  const total = Object.keys(accounts).length;
+  const staff = Object.keys(accounts).filter(csIsStaff).length;
+  document.getElementById("csStaffOverview").textContent =
+    "Total accounts: "+total+" | Staff accounts: "+staff;
+}
+
+window.csStartEvent = function(type){
+  if(!csCan("events")){
+    alert("Your rank cannot start events.");
+    return;
+  }
+
+  const settings = csSettings();
+  settings.event = type;
+  settings.eventEnds = Date.now()+60*60*1000;
+  settings.multiplier = type === "double" ? 2 : 3;
+
+  csSaveSettings(settings);
+  csLog("Event started","Everyone",type+" Bolts event");
+  csRefreshAll();
+  alert("Event started!");
+};
+
+window.csEndEvent = function(){
+  if(!csCan("events")) return;
+
+  const settings = csSettings();
+  settings.event = "";
+  settings.eventEnds = 0;
+  settings.multiplier = 1;
+
+  csSaveSettings(settings);
+  csLog("Event ended","Everyone","Event ended");
+  csRefreshAll();
+};
+
+window.csSetMultiplier = function(){
+  if(!csCan("events")) return;
+
+  const multiplier = Number(document.getElementById("csMultiplier")?.value || 1);
+  if(![1,2,3,5,10].includes(multiplier)) return;
+
+  const settings = csSettings();
+  settings.multiplier = multiplier;
+  csSaveSettings(settings);
+
+  csLog("Multiplier changed","Everyone","x"+multiplier);
+  alert("Game multiplier set to x"+multiplier+".");
+};
+
+window.csToggleMaintenance = function(){
+  if(!csIsOwner(currentUser)){
+    alert("Only the Owner can change maintenance mode.");
+    return;
+  }
+
+  const settings = csSettings();
+  settings.maintenance = !settings.maintenance;
+  csSaveSettings(settings);
+
+  csLog("Maintenance mode changed","Everyone",
+    settings.maintenance ? "Enabled" : "Disabled");
+
+  alert("Maintenance mode: "+(settings.maintenance ? "ON" : "OFF"));
+};
+
+function csRenderLogs(){
+  const container = document.getElementById("csActivityLogs");
+  if(!container) return;
+
+  container.innerHTML = "";
+
+  const logs = csLogs().slice().reverse().slice(0,30);
+
+  if(!logs.length){
+    container.textContent = "No staff activity recorded yet.";
+    return;
+  }
+
+  logs.forEach(log=>{
+    const item = document.createElement("div");
+    item.className = "adminItem";
+
+    const title = document.createElement("b");
+    title.textContent = log.action+" — "+log.target;
+
+    const detail = document.createElement("p");
+    detail.textContent = log.details || "";
+
+    const time = document.createElement("small");
+    time.textContent = "By "+log.by+" • "+new Date(log.time).toLocaleString();
+
+    item.append(title,detail,time);
+    container.appendChild(item);
+  });
+}
+
+window.csRefreshAll = function(){
+  csNormalize();
+  csRenderPlayers();
+  csRenderStaff();
+  csRenderLogs();
+  renderAdminPanel();
+  renderOwnerPanel();
+};
+
+/* OVERRIDE PAGE ACCESS */
+
+window.showPage = function(page,button){
+  if(!currentUser) return;
+
+  if(page === "adminPanel" && !csCan("view")){
+    alert("Your rank cannot open this panel.");
+    return;
+  }
+
+  if(page === "ownerPanel" &&
+    !csIsOwner(currentUser) && !csIsCoOwner(currentUser)){
+    alert("Only the Owner and Co-Owner can open this panel.");
+    return;
+  }
+
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+
+  const target = document.getElementById(page);
+  if(!target) return;
+
+  target.classList.remove("hidden");
+
+  document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
+  if(button) button.classList.add("active");
+
+  if(page==="shop") renderShop();
+  if(page==="eggs") renderEggs();
+  if(page==="pets") renderPets();
+  if(page==="quests") renderQuests();
+  if(page==="chat") renderChat();
+  if(page==="adminPanel") renderAdminPanel();
+  if(page==="ownerPanel") renderOwnerPanel();
+
+  updateAll();
+};
+
+/* MULTIPLIER INTEGRATION */
+
+const csOriginalMultiplier = totalMultiplier;
+
+window.totalMultiplier = function(){
+  const settings = csSettings();
+
+  if(settings.eventEnds && Date.now() >= settings.eventEnds){
+    settings.event = "";
+    settings.eventEnds = 0;
+    settings.multiplier = 1;
+    csSaveSettings(settings);
+  }
+
+  return csOriginalMultiplier() * (Number(settings.multiplier) || 1);
+};
+
+/* CHAT MUTE CHECK */
+
+const csOriginalSendChat = sendChatMessage;
+
+window.sendChatMessage = function(event){
+  if(currentUser){
+    const accounts = csAccounts();
+    const account = accounts[currentUser];
+
+    if(account?.mutedUntil > Date.now()){
+      event.preventDefault();
+      alert("You are muted until "+new Date(account.mutedUntil).toLocaleString());
+      return;
+    }
+  }
+
+  csOriginalSendChat(event);
+};
+
+/* LOGIN SECURITY CHECKS */
+
+const csOriginalLogin = login;
+
+window.login = function(){
+  const username = document.getElementById("usernameInput").value.trim();
+  const accounts = csAccounts();
+  const account = accounts[username];
+
+  if(account?.banned && account.banUntil && Date.now() >= account.banUntil){
+    account.banned = false;
+    account.banUntil = 0;
+    account.banReason = "";
+    csSaveAccounts(accounts);
+  }
+
+  if(account?.banned){
+    loginMessage("This account is banned. Reason: "+(account.banReason || "Not provided"));
+    return;
+  }
+
+  if(account?.kickedUntil > Date.now()){
+    loginMessage("You were kicked. Try again later.");
+    return;
+  }
+
+  const settings = csSettings();
+  if(settings.maintenance && !isAdminUsername(username)){
+    loginMessage("CLICKSTORM is currently in maintenance mode.");
+    return;
+  }
+
+  csOriginalLogin();
+};
+
+/* CREATE ACCOUNT ROLE DEFAULTS */
+
+const csOriginalCreateAccount = createAccount;
+
+window.createAccount = function(){
+  const username = document.getElementById("usernameInput").value.trim();
+
+  if(csSettings().maintenance && !isAdminUsername(username)){
+    loginMessage("New accounts are temporarily disabled during maintenance.");
+    return;
+  }
+
+  csOriginalCreateAccount();
+
+  if(currentUser){
+    const accounts = getAccounts();
+    if(accounts[currentUser]){
+      accounts[currentUser].adminTier = 0;
+      if(!isAdminUsername(currentUser)) accounts[currentUser].role = "Player";
+      saveAccounts(accounts);
+    }
+  }
+};
+
+/* PROTECT OWNER ACCOUNT FROM DELETION */
+
+const csOriginalDeleteAccount = deleteAccount;
+
+window.deleteAccount = function(){
+  if(currentUser && isAdminUsername(currentUser)){
+    alert("The CLICKSTORM Owner account cannot be deleted.");
+    return;
+  }
+
+  csOriginalDeleteAccount();
+};
+
+/* STARTUP ROLE MIGRATION */
+
+csNormalize();
+
+})();
+
+  
 </body>
 </html>
