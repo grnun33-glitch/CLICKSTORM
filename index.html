@@ -589,7 +589,8 @@ function login() {
   }
 
   currentUser = username;
-  state = Object.assign(defaultState(), account.state || {});
+state = loadPlayerSave(account.state);
+saveGame();
   startGame();
 }
 
@@ -648,18 +649,34 @@ function logout() {
   location.reload();
 }
 
+
 function saveGame() {
-  if(!currentUser) return;
+  if (!currentUser) return;
 
-  const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
+  try {
+    const accounts = JSON.parse(
+      localStorage.getItem("clickstorm_accounts") || "{}"
+    );
 
-  accounts[currentUser] = {
-    password:accounts[currentUser].password,
-    state:state
-  };
+    if (!accounts[currentUser]) return;
 
-  localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
+    accounts[currentUser] = {
+      ...accounts[currentUser],
+      saveVersion: SAVE_VERSION,
+      state: state
+    };
+
+    localStorage.setItem(
+      "clickstorm_accounts",
+      JSON.stringify(accounts)
+    );
+
+    localStorage.setItem("clickstorm_last_save", Date.now());
+  } catch (error) {
+    console.error("CLICKSTORM could not save:", error);
+  }
 }
+
 
 function totalMultiplier() {
   let multiplier = 1 + state.rebirths * 0.5;
