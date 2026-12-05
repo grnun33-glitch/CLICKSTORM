@@ -13,7 +13,7 @@ button{cursor:pointer;border:3px solid #30264c;border-radius:12px;padding:12px 1
 button:hover{transform:translateY(-2px)}
 button:active{transform:translateY(3px);box-shadow:none}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-input{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
+input,select{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
 #loginScreen{min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
 .loginBox{background:white;padding:35px;border:4px solid #30264c;border-radius:22px;width:350px;max-width:100%;text-align:center;box-shadow:8px 8px 0 #30264c}
 .logo{font-size:35px;font-weight:1000;color:#7652d6;letter-spacing:2px}
@@ -40,8 +40,14 @@ input{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
 .item{background:#eee9ff;border:2px solid #30264c;border-radius:14px;padding:15px;margin:10px 0}
 .item button{margin-top:8px}
 .muted{color:#776c91}
-.hidden{display:none}
+.hidden{display:none!important}
 .musicButton{background:#d9cbff}
+.roleBadge{display:inline-block;padding:5px 9px;border:2px solid #30264c;border-radius:8px;background:#ffdc52;color:#30264c;font-weight:bold;font-size:12px}
+.adminItem{background:#eee9ff;border:2px solid #30264c;border-radius:12px;padding:14px;margin:10px 0}
+.adminItem select{max-width:150px}
+.adminActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dangerButton{background:#ff9292}
+.goodButton{background:#a7edb4}
 @keyframes BOLTSBounce{0%{transform:scale(1)}35%{transform:scale(1.3) rotate(-8deg)}65%{transform:scale(.9) rotate(8deg)}100%{transform:scale(1)}}
 #BOLTS.clicked{animation:BOLTSBounce .3s ease}
 @keyframes BOLTSGlow{0%,100%{filter:drop-shadow(0 0 5px #8e65ff)}50%{filter:drop-shadow(0 0 25px #55eaff)}}
@@ -76,6 +82,7 @@ input{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
     <div class="playerCard">
       <b id="sideUsername">Player</b>
       <p id="sideRank">Rookie</p>
+      <p>Role: <span id="sideRole" class="roleBadge">Player</span></p>
       <p>⚡ <span id="sideBolts">0</span></p>
       <p>⚡ <span id="sideCps">0</span>/sec</p>
       <p>🔄 Rebirths: <span id="sideRebirths">0</span></p>
@@ -90,6 +97,10 @@ input{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
     <button class="navButton" onclick="showPage('quests',this)">📜 Quests</button>
     <button class="navButton" onclick="showPage('stats',this)">📊 Stats</button>
     <button class="navButton" onclick="showPage('settings',this)">⚙️ Settings</button>
+
+    <button id="navAdmin" class="navButton hidden" onclick="showPage('adminPanel',this)">🛡️ Admin Panel</button>
+    <button id="navOwner" class="navButton hidden" onclick="showPage('ownerPanel',this)">👑 Owner Panel</button>
+
     <br>
     <button onclick="logout()" style="width:100%">LOG OUT</button>
   </aside>
@@ -191,6 +202,27 @@ input{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
         <p class="muted">This version uses local browser accounts, not online multiplayer.</p>
       </div>
     </section>
+
+    <!-- ADMIN PANEL -->
+    <section id="adminPanel" class="page hidden">
+      <div class="panel">
+        <h2>🛡️ Admin Panel</h2>
+        <p>Welcome to the CLICKSTORM Admin Panel.</p>
+        <p>You can view player accounts and their roles here.</p>
+        <p><b>Admin permissions:</b> View players only. Admins cannot ban, unban, promote, or demote anyone.</p>
+        <div id="adminPlayerList"></div>
+      </div>
+    </section>
+
+    <!-- OWNER PANEL -->
+    <section id="ownerPanel" class="page hidden">
+      <div class="panel">
+        <h2>👑 Owner Panel</h2>
+        <p>Manage player roles and account access.</p>
+        <p><b>Owner permissions:</b> Promote players to Admin, demote Admins, and ban or unban accounts.</p>
+        <div id="ownerPlayerList"></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -198,11 +230,11 @@ input{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
 const STREAK_GOAL = 100;
 const FRENZY_DURATION = 60;
 const SAVE_VERSION = 3;
+const ADMIN_USERNAME = "ThunderCore26";
 
 let currentUser = null;
 let gameTimer = null;
 let saveTimer = null;
-
 let state = defaultState();
 
 function defaultState(){
@@ -213,6 +245,341 @@ function defaultState(){
     frenzyUnlocked:false,frenzyActive:false,frenzyEnd:0,
     clickStreak:0,lastClick:0
   };
+}
+
+// -------------------------------
+// ACCOUNT AND ROLE MANAGEMENT
+// -------------------------------
+
+function getAccounts(){
+  try{
+    return JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
+  }catch(error){
+    console.error("Could not read CLICKSTORM accounts:",error);
+    return {};
+  }
+}
+
+function saveAccounts(accounts){
+  localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
+}
+
+function isAdminUsername(username){
+  return String(username).toLowerCase() === ADMIN_USERNAME.toLowerCase();
+}
+
+function getPlayerRole(username){
+  const accounts = getAccounts();
+  return accounts[username]?.role || "Player";
+}
+
+// Set ThunderCore26 as the initial Admin.
+// The first non-ThunderCore26 account becomes Owner if no Owner exists.
+// Any other old Admin accounts are changed back to Player.
+function normalizeAccountRoles(accounts){
+  let ownerFound = false;
+  let firstRegularAccount = null;
+
+  Object.keys(accounts).forEach(username=>{
+    const account = accounts[username];
+    if(!account || typeof account !== "object") return;
+
+    if(isAdminUsername(username)){
+      account.role = "Admin";
+      account.banned = false;
+      return;
+    }
+
+    if(firstRegularAccount === null) firstRegularAccount = username;
+
+    if(account.role === "Owner" && !ownerFound){
+      ownerFound = true;
+    }else if(account.role === "Owner"){
+      account.role = "Player";
+    }else if(account.role === "Admin"){
+      account.role = "Player";
+    }
+  });
+
+  if(!ownerFound && firstRegularAccount !== null){
+    accounts[firstRegularAccount].role = "Owner";
+  }
+
+  Object.keys(accounts).forEach(username=>{
+    const account = accounts[username];
+    if(account && typeof account === "object"){
+      if(!account.role) account.role = "Player";
+      if(typeof account.banned !== "boolean") account.banned = false;
+    }
+  });
+
+  return accounts;
+}
+
+function updateRoleUI(){
+  if(!currentUser) return;
+
+  const role = getPlayerRole(currentUser);
+  const adminNav = document.getElementById("navAdmin");
+  const ownerNav = document.getElementById("navOwner");
+  const roleDisplay = document.getElementById("sideRole");
+
+  roleDisplay.textContent = role;
+
+  adminNav.classList.toggle("hidden",role !== "Admin" && role !== "Owner");
+  ownerNav.classList.toggle("hidden",role !== "Owner");
+
+  renderAdminPanel();
+  renderOwnerPanel();
+}
+
+function login(){
+  const username = document.getElementById("usernameInput").value.trim();
+  const password = document.getElementById("passwordInput").value;
+
+  if(!username || !password){
+    loginMessage("Enter a username and password.");
+    return;
+  }
+
+  let accounts = getAccounts();
+  const account = accounts[username];
+
+  if(!account || account.password !== password){
+    loginMessage("Incorrect username or password.");
+    return;
+  }
+
+  if(account.banned){
+    loginMessage("This account has been banned. Contact the game Owner.");
+    return;
+  }
+
+  accounts = normalizeAccountRoles(accounts);
+  saveAccounts(accounts);
+
+  currentUser = username;
+  state = loadPlayerSave(accounts[username].state);
+  startGame();
+  saveGame();
+}
+
+function createAccount(){
+  const username = document.getElementById("usernameInput").value.trim();
+  const password = document.getElementById("passwordInput").value;
+
+  if(username.length < 3 || password.length < 4){
+    loginMessage("Username needs 3 characters and password needs 4.");
+    return;
+  }
+
+  const accounts = normalizeAccountRoles(getAccounts());
+
+  if(accounts[username]){
+    loginMessage("That username already exists.");
+    return;
+  }
+
+  let role = "Player";
+
+  if(isAdminUsername(username)){
+    role = "Admin";
+  }else{
+    const hasOwner = Object.values(accounts).some(account=>account.role === "Owner");
+    if(!hasOwner) role = "Owner";
+  }
+
+  accounts[username] = {
+    password:password,
+    state:defaultState(),
+    saveVersion:SAVE_VERSION,
+    role:role,
+    banned:false
+  };
+
+  saveAccounts(accounts);
+
+  currentUser = username;
+  state = defaultState();
+  startGame();
+  saveGame();
+}
+
+function loginMessage(message){
+  document.getElementById("loginMessage").textContent = message;
+}
+
+// -------------------------------
+// ADMIN PANEL
+// -------------------------------
+
+function renderAdminPanel(){
+  const container = document.getElementById("adminPlayerList");
+  if(!container) return;
+
+  container.innerHTML = "";
+
+  const role = getPlayerRole(currentUser);
+  if(role !== "Admin" && role !== "Owner") return;
+
+  const accounts = normalizeAccountRoles(getAccounts());
+  saveAccounts(accounts);
+
+  const usernames = Object.keys(accounts);
+
+  if(usernames.length === 0){
+    container.textContent = "No players found.";
+    return;
+  }
+
+  usernames.forEach(username=>{
+    const account = accounts[username];
+    const item = document.createElement("div");
+    item.className = "adminItem";
+
+    const name = document.createElement("b");
+    name.textContent = username;
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Role: " + account.role +
+      " | Status: " + (account.banned ? "Banned" : "Active");
+
+    item.append(name,details);
+    container.appendChild(item);
+  });
+}
+
+// -------------------------------
+// OWNER PANEL
+// -------------------------------
+
+function renderOwnerPanel(){
+  const container = document.getElementById("ownerPlayerList");
+  if(!container) return;
+
+  container.innerHTML = "";
+
+  if(!currentUser || getPlayerRole(currentUser) !== "Owner") return;
+
+  const accounts = normalizeAccountRoles(getAccounts());
+  saveAccounts(accounts);
+
+  Object.keys(accounts).forEach(username=>{
+    const account = accounts[username];
+
+    const item = document.createElement("div");
+    item.className = "adminItem";
+
+    const name = document.createElement("b");
+    name.textContent = username;
+
+    const details = document.createElement("p");
+    details.textContent =
+      "Current role: " + account.role +
+      " | Status: " + (account.banned ? "Banned" : "Active");
+
+    item.append(name,details);
+
+    // The Owner cannot manage their own role or ban themselves.
+    // ThunderCore26 stays the protected starting Admin.
+    if(username === currentUser || isAdminUsername(username) || account.role === "Owner"){
+      const protectedText = document.createElement("p");
+      protectedText.className = "muted";
+      protectedText.textContent = "Protected account — role and ban controls are disabled.";
+      item.appendChild(protectedText);
+      container.appendChild(item);
+      return;
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "adminActions";
+
+    const roleSelect = document.createElement("select");
+    roleSelect.innerHTML =
+      '<option value="Player">Player</option>' +
+      '<option value="Admin">Admin</option>';
+    roleSelect.value = account.role === "Admin" ? "Admin" : "Player";
+
+    const roleButton = document.createElement("button");
+    roleButton.textContent = "UPDATE ROLE";
+    roleButton.onclick = ()=>changePlayerRole(username,roleSelect.value);
+
+    const banButton = document.createElement("button");
+    banButton.className = account.banned ? "goodButton" : "dangerButton";
+    banButton.textContent = account.banned ? "UNBAN PLAYER" : "BAN PLAYER";
+    banButton.onclick = ()=>togglePlayerBan(username);
+
+    actions.append(roleSelect,roleButton,banButton);
+    item.appendChild(actions);
+    container.appendChild(item);
+  });
+}
+
+function changePlayerRole(username,newRole){
+  if(!currentUser || getPlayerRole(currentUser) !== "Owner"){
+    alert("Only the Owner can change player roles.");
+    return;
+  }
+
+  if(!["Player","Admin"].includes(newRole)){
+    alert("That role is not allowed.");
+    return;
+  }
+
+  if(username === currentUser || isAdminUsername(username)){
+    alert("You cannot change this protected account's role.");
+    return;
+  }
+
+  const accounts = normalizeAccountRoles(getAccounts());
+  const account = accounts[username];
+
+  if(!account || account.role === "Owner"){
+    alert("This account cannot be changed.");
+    return;
+  }
+
+  account.role = newRole;
+  saveAccounts(accounts);
+
+  renderAdminPanel();
+  renderOwnerPanel();
+  updateRoleUI();
+
+  alert(username + " is now " + newRole + ".");
+}
+
+function togglePlayerBan(username){
+  if(!currentUser || getPlayerRole(currentUser) !== "Owner"){
+    alert("Only the Owner can ban or unban players.");
+    return;
+  }
+
+  if(username === currentUser || isAdminUsername(username)){
+    alert("You cannot ban this protected account.");
+    return;
+  }
+
+  const accounts = normalizeAccountRoles(getAccounts());
+  const account = accounts[username];
+
+  if(!account || account.role === "Owner"){
+    alert("The Owner account cannot be banned.");
+    return;
+  }
+
+  if(account.banned){
+    if(!confirm("Unban " + username + "?")) return;
+    account.banned = false;
+  }else{
+    if(!confirm("Ban " + username + "? They will not be able to log in.")) return;
+    account.banned = true;
+  }
+
+  saveAccounts(accounts);
+  renderAdminPanel();
+  renderOwnerPanel();
 }
 
 // Keep older saves compatible with newer versions.
@@ -256,50 +623,6 @@ const eggs = [
   ]}
 ];
 
-function login(){
-  const username = document.getElementById("usernameInput").value.trim();
-  const password = document.getElementById("passwordInput").value;
-  if(!username || !password){loginMessage("Enter a username and password.");return;}
-
-  const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
-  const account = accounts[username];
-
-  if(!account || account.password !== password){
-    loginMessage("Incorrect username or password.");
-    return;
-  }
-
-  currentUser = username;
-  state = loadPlayerSave(account.state);
-  startGame();
-  saveGame();
-}
-
-function createAccount(){
-  const username = document.getElementById("usernameInput").value.trim();
-  const password = document.getElementById("passwordInput").value;
-
-  if(username.length < 3 || password.length < 4){
-    loginMessage("Username needs 3 characters and password needs 4.");
-    return;
-  }
-
-  const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
-  if(accounts[username]){loginMessage("That username already exists.");return;}
-
-  accounts[username] = {password:password,state:defaultState(),saveVersion:SAVE_VERSION};
-  localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
-
-  currentUser = username;
-  state = defaultState();
-  startGame();
-  saveGame();
-}
-
-function loginMessage(message){
-  document.getElementById("loginMessage").textContent = message;
-}
-
 function startGame(){
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("game").style.display = "block";
@@ -309,13 +632,13 @@ function startGame(){
     state.frenzyEnd = 0;
   }
 
+  updateRoleUI();
   updateAll();
   renderShop();
   renderEggs();
   renderPets();
   renderQuests();
 
-  // Avoid starting duplicate timers.
   if(gameTimer) clearInterval(gameTimer);
   if(saveTimer) clearInterval(saveTimer);
 
@@ -340,7 +663,7 @@ function saveGame(){
   if(!currentUser) return;
 
   try{
-    const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
+    const accounts = getAccounts();
     if(!accounts[currentUser]) return;
 
     accounts[currentUser] = {
@@ -349,7 +672,7 @@ function saveGame(){
       state:state
     };
 
-    localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
+    saveAccounts(accounts);
     localStorage.setItem("clickstorm_last_save",Date.now());
   }catch(error){
     console.error("CLICKSTORM could not save:",error);
@@ -686,6 +1009,18 @@ function renderQuests(){
 }
 
 function showPage(page,button){
+  const role = currentUser ? getPlayerRole(currentUser) : "Player";
+
+  if(page === "adminPanel" && role !== "Admin" && role !== "Owner"){
+    alert("You do not have permission to open the Admin Panel.");
+    return;
+  }
+
+  if(page === "ownerPanel" && role !== "Owner"){
+    alert("Only the Owner can open the Owner Panel.");
+    return;
+  }
+
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   document.getElementById(page).classList.remove("hidden");
   document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
@@ -695,6 +1030,9 @@ function showPage(page,button){
   if(page==="eggs") renderEggs();
   if(page==="pets") renderPets();
   if(page==="quests") renderQuests();
+  if(page==="adminPanel") renderAdminPanel();
+  if(page==="ownerPanel") renderOwnerPanel();
+
   updateAll();
 }
 
