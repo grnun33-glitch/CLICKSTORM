@@ -7,305 +7,51 @@
 <title>CLICKSTORM</title>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eee9ff;color:#30264c}
+button{cursor:pointer;border:3px solid #30264c;border-radius:12px;padding:12px 18px;font-weight:bold;background:#ffdc52;color:#30264c;box-shadow:0 4px 0 #30264c;transition:.12s}
+button:hover{transform:translateY(-2px)}
+button:active{transform:translateY(3px);box-shadow:none}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+input{padding:12px;border:2px solid #30264c;border-radius:10px;margin:5px}
+#loginScreen{min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
+.loginBox{background:white;padding:35px;border:4px solid #30264c;border-radius:22px;width:350px;max-width:100%;text-align:center;box-shadow:8px 8px 0 #30264c}
+.logo{font-size:35px;font-weight:1000;color:#7652d6;letter-spacing:2px}
+#game{display:none}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:235px;background:#7652d6;border-right:4px solid #30264c;padding:18px;color:white;overflow-y:auto}
+.sidebar .logo{color:#ffdf62;font-size:25px;margin-bottom:20px}
+.playerCard{background:#6040b5;border:2px solid #30264c;border-radius:14px;padding:12px;margin-bottom:15px}
+.playerCard p{margin:7px 0}
+.navButton{display:block;width:100%;margin:8px 0;background:#eee9ff;text-align:left}
+.navButton.active{background:#ffdc52}
+.main{margin-left:235px;padding:25px;min-height:100vh}
+.topbar{background:white;border:3px solid #30264c;border-radius:16px;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.panel{background:white;border:3px solid #30264c;border-radius:18px;padding:22px;margin-bottom:20px;box-shadow:4px 4px 0 #30264c}
+.panel h2{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.stat{background:#eee9ff;border:2px solid #30264c;border-radius:14px;padding:15px}
+.bigNumber{font-size:26px;font-weight:bold}
+#BOLTS{font-size:105px;display:block;margin:20px auto;background:transparent;border:none;box-shadow:none;text-shadow:5px 5px 0 #6040b5;animation:BOLTSGlow 2s infinite}
+#BOLTS:hover{transform:scale(1.08)}
+#BOLTS:active{transform:scale(.92)}
+.frenzyButton{width:100%;background:#ffb83e;font-size:18px}
+.progressOuter{width:100%;height:20px;background:#ddd5f5;border:2px solid #30264c;border-radius:20px;overflow:hidden}
+.progressInner{height:100%;width:0%;background:#ffca42;transition:width .15s}
+.item{background:#eee9ff;border:2px solid #30264c;border-radius:14px;padding:15px;margin:10px 0}
+.item button{margin-top:8px}
+.muted{color:#776c91}
+.hidden{display:none}
+.musicButton{background:#d9cbff}
+@keyframes BOLTSBounce{0%{transform:scale(1)}35%{transform:scale(1.3) rotate(-8deg)}65%{transform:scale(.9) rotate(8deg)}100%{transform:scale(1)}}
+#BOLTS.clicked{animation:BOLTSBounce .3s ease}
+@keyframes BOLTSGlow{0%,100%{filter:drop-shadow(0 0 5px #8e65ff)}50%{filter:drop-shadow(0 0 25px #55eaff)}}
+@keyframes coinPop{0%{opacity:0;transform:translateY(15px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-45px) scale(1.2)}}
+.coinPopup{position:fixed;color:#e7a900;font-size:22px;font-weight:bold;pointer-events:none;animation:coinPop .7s forwards;z-index:10}
+@media(max-width:750px){
+.sidebar{position:relative;width:100%;bottom:auto;border-right:none;border-bottom:4px solid #30264c}
+.main{margin-left:0;padding:12px}
+.navButton{display:inline-block;width:auto;margin:4px}
 }
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eee9ff;
-  color: #30264c;
-}
-
-button {
-  cursor: pointer;
-  border: 3px solid #30264c;
-  border-radius: 12px;
-  padding: 12px 18px;
-  font-weight: bold;
-  background: #ffdc52;
-  color: #30264c;
-  box-shadow: 0 4px 0 #30264c;
-  transition: .12s;
-}
-
-button:hover {
-  transform: translateY(-2px);
-}
-
-button:active {
-  transform: translateY(3px);
-  box-shadow: none;
-}
-
-button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-input {
-  padding: 12px;
-  border: 2px solid #30264c;
-  border-radius: 10px;
-  margin: 5px;
-}
-
-#loginScreen {
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-}
-
-.loginBox {
-  background: white;
-  padding: 35px;
-  border: 4px solid #30264c;
-  border-radius: 22px;
-  width: 350px;
-  max-width: 100%;
-  text-align: center;
-  box-shadow: 8px 8px 0 #30264c;
-}
-
-.logo {
-  font-size: 35px;
-  font-weight: 1000;
-  color: #7652d6;
-  letter-spacing: 2px;
-}
-
-#game {
-  display: none;
-}
-
-.sidebar {
-  position: fixed;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 235px;
-  background: #7652d6;
-  border-right: 4px solid #30264c;
-  padding: 18px;
-  color: white;
-  overflow-y: auto;
-}
-
-.sidebar .logo {
-  color: #ffdf62;
-  font-size: 25px;
-  margin-bottom: 20px;
-}
-
-.playerCard {
-  background: #6040b5;
-  border: 2px solid #30264c;
-  border-radius: 14px;
-  padding: 12px;
-  margin-bottom: 15px;
-}
-
-.playerCard p {
-  margin: 7px 0;
-}
-
-.navButton {
-  display: block;
-  width: 100%;
-  margin: 8px 0;
-  background: #eee9ff;
-  text-align: left;
-}
-
-.navButton.active {
-  background: #ffdc52;
-}
-
-.main {
-  margin-left: 235px;
-  padding: 25px;
-  min-height: 100vh;
-}
-
-.topbar {
-  background: white;
-  border: 3px solid #30264c;
-  border-radius: 16px;
-  padding: 15px 20px;
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 22px;
-}
-
-.panel {
-  background: white;
-  border: 3px solid #30264c;
-  border-radius: 18px;
-  padding: 22px;
-  margin-bottom: 20px;
-  box-shadow: 4px 4px 0 #30264c;
-}
-
-.panel h2 {
-  margin-top: 0;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 18px;
-}
-
-.stat {
-  background: #eee9ff;
-  border: 2px solid #30264c;
-  border-radius: 14px;
-  padding: 15px;
-}
-
-.bigNumber {
-  font-size: 26px;
-  font-weight: bold;
-}
-
-#BOLTS {
-  font-size: 105px;
-  display: block;
-  margin: 20px auto;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  text-shadow: 5px 5px 0 #6040b5;
-}
-
-#BOLTS:hover {
-  transform: scale(1.08);
-}
-
-#BOLTS:active {
-  transform: scale(.92);
-}
-
-.frenzyButton {
-  width: 100%;
-  background: #ffb83e;
-  font-size: 18px;
-}
-
-.progressOuter {
-  width: 100%;
-  height: 20px;
-  background: #ddd5f5;
-  border: 2px solid #30264c;
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-.progressInner {
-  height: 100%;
-  width: 0%;
-  background: #ffca42;
-  transition: width .15s;
-}
-
-.item {
-  background: #eee9ff;
-  border: 2px solid #30264c;
-  border-radius: 14px;
-  padding: 15px;
-  margin: 10px 0;
-}
-
-.item button {
-  margin-top: 8px;
-}
-
-.muted {
-  color: #776c91;
-}
-
-.hidden {
-  display: none;
-}
-
-@media(max-width: 750px) {
-  .sidebar {
-    position: relative;
-    width: 100%;
-    bottom: auto;
-    border-right: none;
-    border-bottom: 4px solid #30264c;
-  }
-
-  .main {
-    margin-left: 0;
-    padding: 12px;
-  }
-
-  .navButton {
-    display: inline-block;
-    width: auto;
-    margin: 4px;
-  }
-}
-
-
-/* BOLTS CLICK ANIMATION */
-@keyframes BOLTSBounce {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.3) rotate(-8deg); }
-  65% { transform: scale(.9) rotate(8deg); }
-  100% { transform: scale(1); }
-}
-
-#BOLTS.clicked {
-  animation: BOLTSBounce .3s ease;
-}
-
-/* BOLTS GLOW */
-@keyframes BOLTSGlow {
-  0%, 100% {
-    filter: drop-shadow(0 0 5px #8e65ff);
-  }
-  50% {
-    filter: drop-shadow(0 0 25px #55eaff);
-  }
-}
-
-#BOLTS {
-  animation: BOLTSGlow 2s infinite;
-}
-
-/* COIN POPUP */
-@keyframes coinPop {
-  0% {
-    opacity: 0;
-    transform: translateY(15px) scale(.7);
-  }
-  30% { opacity: 1; }
-  100% {
-    opacity: 0;
-    transform: translateY(-45px) scale(1.2);
-  }
-}
-
-.coinPopup {
-  position: absolute;
-  color: #e7a900;
-  font-size: 22px;
-  font-weight: bold;
-  pointer-events: none;
-  animation: coinPop .7s forwards;
-  z-index: 10;
-}
-  
-  
 </style>
 </head>
 
@@ -315,33 +61,28 @@ input {
   <div class="loginBox">
     <div class="logo">CLICKSTORM</div>
     <p>Enter the storm. Become a legend.</p>
-
     <input id="usernameInput" placeholder="Username">
     <input id="passwordInput" type="password" placeholder="Password">
-
     <br><br>
     <button onclick="login()">LOGIN</button>
     <button onclick="createAccount()">CREATE ACCOUNT</button>
-
     <p id="loginMessage" class="muted"></p>
   </div>
 </div>
 
 <div id="game">
-
   <aside class="sidebar">
     <div class="logo">CLICKSTORM</div>
-
     <div class="playerCard">
       <b id="sideUsername">Player</b>
       <p id="sideRank">Rookie</p>
-      <p>💰 <span id="sideBolts">0</span></p>
+      <p>⚡ <span id="sideBolts">0</span></p>
       <p>⚡ <span id="sideCps">0</span>/sec</p>
       <p>🔄 Rebirths: <span id="sideRebirths">0</span></p>
     </div>
 
     <button class="navButton active" onclick="showPage('home',this)">🏠 Home</button>
-    <button class="navButton" onclick="showPage('shop',this)">⚡ Upgrades</button>
+    <button class="navButton" onclick="showPage('shop',this)">⬆️ Upgrades</button>
     <button class="navButton" onclick="showPage('eggs',this)">🎁 Packs</button>
     <button class="navButton" onclick="showPage('pets',this)">🐾 Pets</button>
     <button class="navButton" onclick="showPage('battle',this)">⚔️ Battle</button>
@@ -349,107 +90,67 @@ input {
     <button class="navButton" onclick="showPage('quests',this)">📜 Quests</button>
     <button class="navButton" onclick="showPage('stats',this)">📊 Stats</button>
     <button class="navButton" onclick="showPage('settings',this)">⚙️ Settings</button>
-
     <br>
     <button onclick="logout()" style="width:100%">LOG OUT</button>
   </aside>
 
   <main class="main">
-
     <div class="topbar">
       <b>⚡ CLICKSTORM DASHBOARD</b>
-      <span>💰 <span id="topBolts">0</span> Bolts</span>
+      <span>⚡ <span id="topBolts">0</span> Bolts</span>
     </div>
 
-    <!-- HOME -->
     <section id="home" class="page">
-
       <div class="panel">
         <h2>Welcome to CLICKSTORM!</h2>
-        <p>Click the BOLTS to earn Bolts. Buy upgrades, collect pets, and become the strongest player.</p>
+        <p>Click the lightning bolt to earn Bolts. Buy upgrades, collect pets, and become the strongest player.</p>
       </div>
-
       <div class="grid">
-        <div class="stat">
-          <div class="muted">Total Bolts</div>
-          <div class="bigNumber" id="homeBolts">0</div>
-        </div>
-        <div class="stat">
-          <div class="muted">Bolts Per Second</div>
-          <div class="bigNumber" id="homeCps">0</div>
-        </div>
-        <div class="stat">
-          <div class="muted">Click Power</div>
-          <div class="bigNumber" id="homePower">1</div>
-        </div>
+        <div class="stat"><div class="muted">Total Bolts</div><div class="bigNumber" id="homeBolts">0</div></div>
+        <div class="stat"><div class="muted">Bolts Per Second</div><div class="bigNumber" id="homeCps">0</div></div>
+        <div class="stat"><div class="muted">Click Power</div><div class="bigNumber" id="homePower">1</div></div>
       </div>
-
       <div class="panel" style="text-align:center;margin-top:20px">
         <h2>CLICK THE BOLTS!</h2>
         <button id="BOLTS" onclick="clickBOLTS()">⚡</button>
         <h3>+<span id="clickValue">1</span> Bolts per click</h3>
         <p>Click streak: <b id="streakText">0</b>/<span id="streakGoal">100</span></p>
-        <div class="progressOuter">
-          <div class="progressInner" id="streakBar"></div>
-        </div>
+        <div class="progressOuter"><div class="progressInner" id="streakBar"></div></div>
         <p id="streakMessage">Keep clicking to unlock Frenzy!</p>
       </div>
-
       <div class="panel">
         <h2>🔥 FRENZY</h2>
         <p>Reach a streak of 100 clicks to unlock Frenzy!</p>
-        <p>Frenzy gives you a temporary 5x coin multiplier for 60 seconds.</p>
-        <button id="frenzyButton" class="frenzyButton" onclick="activateFrenzy()" disabled>
-          🔒 FRENZY LOCKED
-        </button>
+        <p>Frenzy gives you a temporary 5x Bolts multiplier for 60 seconds.</p>
+        <button id="frenzyButton" class="frenzyButton" onclick="activateFrenzy()" disabled>🔒 FRENZY LOCKED</button>
         <h3 id="frenzyTimer">60 seconds when activated</h3>
       </div>
-
     </section>
 
-    <!-- SHOP -->
     <section id="shop" class="page hidden">
-      <div class="panel">
-        <h2>🛒 Upgrade Shop</h2>
-        <p>Spend Bolts to make every click more powerful.</p>
-        <div id="shopItems"></div>
-      </div>
+      <div class="panel"><h2>⬆️ Upgrade Shop</h2><p>Spend Bolts to make every click more powerful.</p><div id="shopItems"></div></div>
     </section>
 
-    <!-- EGGS -->
     <section id="eggs" class="page hidden">
-      <div class="panel">
-        <h2>🥚 Pet Eggs</h2>
-        <p>Open eggs to find pets that increase your coin multiplier.</p>
-        <div id="eggItems"></div>
-      </div>
+      <div class="panel"><h2>🎁 Pet Packs</h2><p>Open packs to find pets that increase your Bolts multiplier.</p><div id="eggItems"></div></div>
     </section>
 
-    <!-- PETS -->
     <section id="pets" class="page hidden">
-      <div class="panel">
-        <h2>🐾 Your Pets</h2>
-        <p>Equip your pets to increase your earnings.</p>
-        <div id="petItems"></div>
-      </div>
+      <div class="panel"><h2>🐾 Your Pets</h2><p>Equip your pets to increase your earnings.</p><div id="petItems"></div></div>
     </section>
 
-    <!-- BATTLE -->
     <section id="battle" class="page hidden">
       <div class="panel">
-        <h2>⚔️ Battle Arena</h2>
-        <p>Fight an opponent to earn Bolts.</p>
+        <h2>⚔️ Battle Arena</h2><p>Fight an opponent to earn Bolts.</p>
         <h3>Your Power: <span id="battlePower">0</span></h3>
         <button onclick="battle()">FIGHT!</button>
         <p id="battleResult">Ready for battle?</p>
       </div>
     </section>
 
-    <!-- REBIRTH -->
     <section id="rebirth" class="page hidden">
       <div class="panel">
-        <h2>🔄 Rebirth</h2>
-        <p>Start over with a permanent multiplier bonus.</p>
+        <h2>🔄 Rebirth</h2><p>Start over with a permanent multiplier bonus.</p>
         <p>Rebirth cost: <b id="rebirthCost">100000</b> Bolts</p>
         <p>Current rebirths: <b id="rebirthCount">0</b></p>
         <button onclick="rebirth()">REBIRTH NOW</button>
@@ -457,15 +158,10 @@ input {
       </div>
     </section>
 
-    <!-- QUESTS -->
     <section id="quests" class="page hidden">
-      <div class="panel">
-        <h2>📜 Quests</h2>
-        <div id="questItems"></div>
-      </div>
+      <div class="panel"><h2>📜 Quests</h2><div id="questItems"></div></div>
     </section>
 
-    <!-- STATS -->
     <section id="stats" class="page hidden">
       <div class="panel">
         <h2>📊 Player Statistics</h2>
@@ -479,45 +175,65 @@ input {
       </div>
     </section>
 
-    <!-- SETTINGS -->
     <section id="settings" class="page hidden">
       <div class="panel">
         <h2>⚙️ Settings</h2>
-        <button onclick="saveGame()">SAVE GAME</button>
+        <button onclick="saveGame()">💾 SAVE GAME</button>
         <button onclick="exportSave()">EXPORT SAVE</button>
         <button onclick="resetProgress()">RESET PROGRESS</button>
-        <p class="muted">Your progress is saved in this browser.</p>
-        <p class="muted">This starter version uses local browser accounts, not online multiplayer.</p>
+        <hr>
+        <h3>🎵 Background Music</h3>
+        <p>Chill lo-fi, ambient sounds, and retro-style melodies.</p>
+        <button id="musicButton" class="musicButton" onclick="toggleMusic()">🎵 MUSIC: OFF</button>
+        <p class="muted">Music starts when you turn it on. Your browser may require a click before audio can play.</p>
+        <hr>
+        <p class="muted">Your progress is saved in this browser. It does not automatically transfer to another device.</p>
+        <p class="muted">This version uses local browser accounts, not online multiplayer.</p>
       </div>
     </section>
-
   </main>
 </div>
 
 <script>
 const STREAK_GOAL = 100;
 const FRENZY_DURATION = 60;
+const SAVE_VERSION = 3;
 
 let currentUser = null;
+let gameTimer = null;
+let saveTimer = null;
 
-let state = {
-  Bolts: 0,
-  totalEarned: 0,
-  clicks: 0,
-  clickPower: 1,
-  cps: 0,
-  upgrades: {},
-  rebirths: 0,
-  pets: [],
-  equippedPets: [],
-  highestStreak: 0,
-  questsClaimed: [],
-  frenzyUnlocked: false,
-  frenzyActive: false,
-  frenzyEnd: 0,
-  clickStreak: 0,
-  lastClick: 0
-};
+let state = defaultState();
+
+function defaultState(){
+  return {
+    Bolts:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
+    upgrades:{},rebirths:0,pets:[],equippedPets:[],
+    highestStreak:0,questsClaimed:[],
+    frenzyUnlocked:false,frenzyActive:false,frenzyEnd:0,
+    clickStreak:0,lastClick:0
+  };
+}
+
+// Keep older saves compatible with newer versions.
+function loadPlayerSave(saved){
+  const loaded = Object.assign(defaultState(),saved || {});
+  if(saved && saved.Bolts === undefined && saved.coins !== undefined){
+    loaded.Bolts = saved.coins;
+  }
+
+  loaded.Bolts = Number(loaded.Bolts) || 0;
+  loaded.totalEarned = Number(loaded.totalEarned) || 0;
+  loaded.clicks = Number(loaded.clicks) || 0;
+  loaded.clickPower = Number(loaded.clickPower) || 1;
+  loaded.cps = Number(loaded.cps) || 0;
+  loaded.rebirths = Number(loaded.rebirths) || 0;
+  loaded.upgrades = loaded.upgrades || {};
+  loaded.pets = Array.isArray(loaded.pets) ? loaded.pets : [];
+  loaded.equippedPets = Array.isArray(loaded.equippedPets) ? loaded.equippedPets : [];
+  loaded.questsClaimed = Array.isArray(loaded.questsClaimed) ? loaded.questsClaimed : [];
+  return loaded;
+}
 
 const upgrades = [
   {id:"finger",name:"Stronger Finger",description:"+1 click power",base:25,type:"click",amount:1},
@@ -528,107 +244,70 @@ const upgrades = [
 ];
 
 const eggs = [
-  {name:"Basic Egg",cost:500,pets:[
+  {name:"Basic Pack",cost:500,pets:[
     {name:"Tiny Cat",mult:1.2,rarity:"Common",chance:55},
     {name:"Blue Dog",mult:1.5,rarity:"Uncommon",chance:30},
     {name:"Golden Fox",mult:2,rarity:"Rare",chance:15}
   ]},
-  {name:"Storm Egg",cost:5000,pets:[
+  {name:"Storm Pack",cost:5000,pets:[
     {name:"Storm Bunny",mult:2,rarity:"Uncommon",chance:50},
     {name:"Thunder Wolf",mult:3,rarity:"Rare",chance:35},
     {name:"Lightning Dragon",mult:5,rarity:"Legendary",chance:15}
   ]}
 ];
 
-function defaultState() {
-  return {
-    Bolts:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
-    upgrades:{},rebirths:0,pets:[],equippedPets:[],
-    highestStreak:0,questsClaimed:[],
-    frenzyUnlocked:false,frenzyActive:false,frenzyEnd:0,
-    clickStreak:0,lastClick:0
-  };
-}
-
-
-// CLICKSTORM SAVE VERSION
-const SAVE_VERSION = 2;
-
-// Load saves and keep older progress compatible
-function loadPlayerSave(saved) {
-  const loaded = Object.assign(defaultState(), saved || {});
-
-  // Convert older coin saves into Bolts if needed
-  if (saved && saved.Bolts === undefined && saved.coins !== undefined) {
-    loaded.Bolts = saved.coins;
-  }
-
-  loaded.Bolts = Number(loaded.Bolts) || 0;
-  loaded.totalEarned = Number(loaded.totalEarned) || 0;
-  loaded.clicks = Number(loaded.clicks) || 0;
-
-  return loaded;
-}
-
-
-function login() {
+function login(){
   const username = document.getElementById("usernameInput").value.trim();
   const password = document.getElementById("passwordInput").value;
-
-  if(!username || !password) {
-    loginMessage("Enter a username and password.");
-    return;
-  }
+  if(!username || !password){loginMessage("Enter a username and password.");return;}
 
   const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
   const account = accounts[username];
 
-  if(!account || account.password !== password) {
+  if(!account || account.password !== password){
     loginMessage("Incorrect username or password.");
     return;
   }
 
   currentUser = username;
-state = loadPlayerSave(account.state);
-saveGame();
+  state = loadPlayerSave(account.state);
   startGame();
+  saveGame();
 }
 
-function createAccount() {
+function createAccount(){
   const username = document.getElementById("usernameInput").value.trim();
   const password = document.getElementById("passwordInput").value;
 
-  if(username.length < 3 || password.length < 4) {
+  if(username.length < 3 || password.length < 4){
     loginMessage("Username needs 3 characters and password needs 4.");
     return;
   }
 
   const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
+  if(accounts[username]){loginMessage("That username already exists.");return;}
 
-  if(accounts[username]) {
-    loginMessage("That username already exists.");
-    return;
-  }
-
-  accounts[username] = {
-    password:password,
-    state:defaultState()
-  };
-
+  accounts[username] = {password:password,state:defaultState(),saveVersion:SAVE_VERSION};
   localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
 
   currentUser = username;
   state = defaultState();
   startGame();
+  saveGame();
 }
 
-function loginMessage(message) {
+function loginMessage(message){
   document.getElementById("loginMessage").textContent = message;
 }
 
-function startGame() {
+function startGame(){
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("game").style.display = "block";
+
+  if(state.frenzyActive && Date.now() >= state.frenzyEnd){
+    state.frenzyActive = false;
+    state.frenzyEnd = 0;
+  }
 
   updateAll();
   renderShop();
@@ -636,97 +315,109 @@ function startGame() {
   renderPets();
   renderQuests();
 
-  if(state.frenzyActive && Date.now() >= state.frenzyEnd) {
-    endFrenzy();
-  }
+  // Avoid starting duplicate timers.
+  if(gameTimer) clearInterval(gameTimer);
+  if(saveTimer) clearInterval(saveTimer);
 
-  setInterval(gameTick,1000);
+  gameTimer = setInterval(gameTick,1000);
+  saveTimer = setInterval(saveGame,5000);
 }
 
-function logout() {
+function logout(){
   saveGame();
+  stopTimers();
+  stopMusic();
   currentUser = null;
   location.reload();
 }
 
+function stopTimers(){
+  if(gameTimer){clearInterval(gameTimer);gameTimer=null;}
+  if(saveTimer){clearInterval(saveTimer);saveTimer=null;}
+}
 
-function saveGame() {
-  if (!currentUser) return;
+function saveGame(){
+  if(!currentUser) return;
 
-  try {
-    const accounts = JSON.parse(
-      localStorage.getItem("clickstorm_accounts") || "{}"
-    );
-
-    if (!accounts[currentUser]) return;
+  try{
+    const accounts = JSON.parse(localStorage.getItem("clickstorm_accounts") || "{}");
+    if(!accounts[currentUser]) return;
 
     accounts[currentUser] = {
       ...accounts[currentUser],
-      saveVersion: SAVE_VERSION,
-      state: state
+      saveVersion:SAVE_VERSION,
+      state:state
     };
 
-    localStorage.setItem(
-      "clickstorm_accounts",
-      JSON.stringify(accounts)
-    );
-
-    localStorage.setItem("clickstorm_last_save", Date.now());
-  } catch (error) {
-    console.error("CLICKSTORM could not save:", error);
+    localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
+    localStorage.setItem("clickstorm_last_save",Date.now());
+  }catch(error){
+    console.error("CLICKSTORM could not save:",error);
   }
 }
 
-
-function totalMultiplier() {
+function totalMultiplier(){
   let multiplier = 1 + state.rebirths * 0.5;
-
-  for(const petId of state.equippedPets) {
+  for(const petId of state.equippedPets){
     const pet = state.pets[petId];
     if(pet) multiplier *= pet.mult;
   }
-
   if(state.frenzyActive) multiplier *= 5;
-
   return multiplier;
 }
 
-function earn(amount) {
+function earn(amount){
   const gained = Math.floor(amount * totalMultiplier());
   state.Bolts += gained;
   state.totalEarned += gained;
   return gained;
 }
 
-function clickBOLTS() {
+function clickBOLTS(){
   const now = Date.now();
 
-  if(now - state.lastClick > 2500) {
-    state.clickStreak = 0;
-  }
+  if(now - state.lastClick > 2500) state.clickStreak = 0;
 
   state.lastClick = now;
   state.clickStreak++;
   state.clicks++;
-
   state.highestStreak = Math.max(state.highestStreak,state.clickStreak);
 
-  earn(state.clickPower);
+  const gained = earn(state.clickPower);
 
-  if(state.clickStreak >= STREAK_GOAL && !state.frenzyActive) {
+  if(state.clickStreak >= STREAK_GOAL && !state.frenzyActive){
     state.frenzyUnlocked = true;
   }
 
+  playBOLTSSound();
+  animateBolts(gained);
   updateAll();
 }
 
-function activateFrenzy() {
+function animateBolts(gained){
+  const bolt = document.getElementById("BOLTS");
+  bolt.classList.remove("clicked");
+  void bolt.offsetWidth;
+  bolt.classList.add("clicked");
+
+  const popup = document.createElement("div");
+  popup.className = "coinPopup";
+  popup.textContent = "+" + gained.toLocaleString();
+
+  const rect = bolt.getBoundingClientRect();
+  popup.style.left = (rect.left + rect.width/2 - 15) + "px";
+  popup.style.top = rect.top + "px";
+
+  document.body.appendChild(popup);
+  setTimeout(()=>popup.remove(),700);
+}
+
+function activateFrenzy(){
   if(!state.frenzyUnlocked || state.frenzyActive) return;
 
   state.frenzyUnlocked = false;
   state.frenzyActive = true;
   state.frenzyEnd = Date.now() + FRENZY_DURATION * 1000;
-
   state.clickStreak = 0;
   state.lastClick = 0;
 
@@ -734,7 +425,7 @@ function activateFrenzy() {
   saveGame();
 }
 
-function endFrenzy() {
+function endFrenzy(){
   state.frenzyActive = false;
   state.frenzyUnlocked = false;
   state.frenzyEnd = 0;
@@ -743,138 +434,120 @@ function endFrenzy() {
   updateAll();
 }
 
-function gameTick() {
+function gameTick(){
   if(!currentUser) return;
 
-  if(state.cps > 0) {
-    earn(state.cps);
-  }
+  if(state.cps > 0) earn(state.cps);
 
-  if(state.frenzyActive && Date.now() >= state.frenzyEnd) {
+  if(state.frenzyActive && Date.now() >= state.frenzyEnd){
     endFrenzy();
   }
 
   updateAll();
-  saveGame();
 }
 
-function getUpgradeCost(upgrade) {
+function getUpgradeCost(upgrade){
   const level = state.upgrades[upgrade.id] || 0;
   return Math.floor(upgrade.base * Math.pow(1.65,level));
 }
 
-function buyUpgrade(id) {
-  const upgrade = upgrades.find(u => u.id === id);
-  const cost = getUpgradeCost(upgrade);
+function buyUpgrade(id){
+  const upgrade = upgrades.find(u=>u.id===id);
+  if(!upgrade) return;
 
+  const cost = getUpgradeCost(upgrade);
   if(state.Bolts < cost) return;
 
   state.Bolts -= cost;
   state.upgrades[id] = (state.upgrades[id] || 0) + 1;
 
-  if(upgrade.type === "click") {
-    state.clickPower += upgrade.amount;
-  } else {
-    state.cps += upgrade.amount;
-  }
+  if(upgrade.type === "click") state.clickPower += upgrade.amount;
+  else state.cps += upgrade.amount;
 
   renderShop();
   updateAll();
+  saveGame();
 }
 
-function renderShop() {
+function renderShop(){
   const container = document.getElementById("shopItems");
+  if(!container) return;
   container.innerHTML = "";
 
-  upgrades.forEach(upgrade => {
+  upgrades.forEach(upgrade=>{
     const level = state.upgrades[upgrade.id] || 0;
     const cost = getUpgradeCost(upgrade);
 
     const item = document.createElement("div");
     item.className = "item";
-
     const title = document.createElement("h3");
     title.textContent = upgrade.name;
-
     const description = document.createElement("p");
     description.textContent = upgrade.description;
-
     const levelText = document.createElement("p");
     levelText.textContent = "Level: " + level;
-
     const button = document.createElement("button");
     button.textContent = "BUY — " + cost.toLocaleString() + " Bolts";
     button.disabled = state.Bolts < cost;
-    button.onclick = () => buyUpgrade(upgrade.id);
+    button.onclick = ()=>buyUpgrade(upgrade.id);
 
     item.append(title,description,levelText,button);
     container.appendChild(item);
   });
 }
 
-function openEgg(index) {
+function openEgg(index){
   const egg = eggs[index];
-
-  if(state.Bolts < egg.cost) return;
+  if(!egg || state.Bolts < egg.cost) return;
 
   state.Bolts -= egg.cost;
 
-  const roll = Math.random() * 100;
+  const roll = Math.random()*100;
   let total = 0;
   let chosen = egg.pets[0];
 
-  for(const pet of egg.pets) {
+  for(const pet of egg.pets){
     total += pet.chance;
-    if(roll <= total) {
-      chosen = pet;
-      break;
-    }
+    if(roll <= total){chosen=pet;break;}
   }
 
-  state.pets.push({
-    name:chosen.name,
-    mult:chosen.mult,
-    rarity:chosen.rarity
-  });
-
+  state.pets.push({name:chosen.name,mult:chosen.mult,rarity:chosen.rarity});
   alert("You hatched " + chosen.name + "!");
   renderEggs();
   renderPets();
   updateAll();
+  saveGame();
 }
 
-function renderEggs() {
+function renderEggs(){
   const container = document.getElementById("eggItems");
+  if(!container) return;
   container.innerHTML = "";
 
-  eggs.forEach((egg,index) => {
+  eggs.forEach((egg,index)=>{
     const item = document.createElement("div");
     item.className = "item";
-
     const title = document.createElement("h3");
-    title.textContent = "🥚 " + egg.name;
-
+    title.textContent = "🎁 " + egg.name;
     const cost = document.createElement("p");
     cost.textContent = "Cost: " + egg.cost.toLocaleString() + " Bolts";
-
     const contents = document.createElement("p");
-    contents.textContent = "Possible pets: " + egg.pets.map(p => p.name).join(", ");
-
+    contents.textContent = "Possible pets: " + egg.pets.map(p=>p.name).join(", ");
     const button = document.createElement("button");
-    button.textContent = "OPEN EGG";
+    button.textContent = "OPEN PACK";
     button.disabled = state.Bolts < egg.cost;
-    button.onclick = () => openEgg(index);
+    button.onclick = ()=>openEgg(index);
 
     item.append(title,cost,contents,button);
     container.appendChild(item);
   });
 }
 
-function equipPet(index) {
-  if(state.equippedPets.includes(index)) {
-    state.equippedPets = state.equippedPets.filter(i => i !== index);
-  } else {
-    if(state.equippedPets.length >= 3) {
+function equipPet(index){
+  if(state.equippedPets.includes(index)){
+    state.equippedPets = state.equippedPets.filter(i=>i!==index);
+  }else{
+    if(state.equippedPets.length >= 3){
       alert("You can equip up to 3 pets.");
       return;
     }
@@ -883,68 +556,66 @@ function equipPet(index) {
 
   renderPets();
   updateAll();
+  saveGame();
 }
 
-function renderPets() {
+function renderPets(){
   const container = document.getElementById("petItems");
+  if(!container) return;
   container.innerHTML = "";
 
-  if(state.pets.length === 0) {
-    container.textContent = "You do not have any pets yet. Visit the Eggs page!";
+  if(state.pets.length === 0){
+    container.textContent = "You do not have any pets yet. Visit the Packs page!";
     return;
   }
 
-  state.pets.forEach((pet,index) => {
+  state.pets.forEach((pet,index)=>{
     const item = document.createElement("div");
     item.className = "item";
-
     const title = document.createElement("h3");
     title.textContent = "🐾 " + pet.name;
-
     const info = document.createElement("p");
     info.textContent = pet.rarity + " • x" + pet.mult + " multiplier";
-
     const button = document.createElement("button");
     const equipped = state.equippedPets.includes(index);
     button.textContent = equipped ? "UNEQUIP" : "EQUIP";
-    button.onclick = () => equipPet(index);
+    button.onclick = ()=>equipPet(index);
 
     item.append(title,info,button);
     container.appendChild(item);
   });
 }
 
-function getBattlePower() {
+function getBattlePower(){
   return Math.floor(
-    10 + state.clickPower * 2 + state.rebirths * 25 +
-    state.equippedPets.reduce((sum,i) => sum + (state.pets[i]?.mult || 1) * 5,0)
+    10 + state.clickPower*2 + state.rebirths*25 +
+    state.equippedPets.reduce((sum,i)=>sum+(state.pets[i]?.mult || 1)*5,0)
   );
 }
 
-function battle() {
+function battle(){
   const playerPower = getBattlePower();
-  const enemyPower = Math.floor(8 + Math.random() * (playerPower * 1.7 + 20));
-
+  const enemyPower = Math.floor(8 + Math.random()*(playerPower*1.7+20));
   const result = document.getElementById("battleResult");
 
-  if(playerPower >= enemyPower) {
-    const reward = earn(Math.max(100,enemyPower * 25));
+  if(playerPower >= enemyPower){
+    const reward = earn(Math.max(100,enemyPower*25));
     result.textContent = "🏆 Victory! You earned " + reward.toLocaleString() + " Bolts!";
-  } else {
+  }else{
     result.textContent = "You lost this battle. Upgrade your power and try again!";
   }
 
   updateAll();
+  saveGame();
 }
 
-function rebirthCost() {
-  return Math.floor(100000 * Math.pow(5,state.rebirths));
+function rebirthCost(){
+  return Math.floor(100000*Math.pow(5,state.rebirths));
 }
 
-function rebirth() {
+function rebirth(){
   const cost = rebirthCost();
-
-  if(state.Bolts < cost) {
+  if(state.Bolts < cost){
     document.getElementById("rebirthMessage").textContent = "You need more Bolts!";
     return;
   }
@@ -966,106 +637,102 @@ function rebirth() {
 
   renderShop();
   updateAll();
+  saveGame();
 }
 
 const quests = [
   {id:"click100",name:"Click 100 times",description:"Reach 100 total clicks.",reward:500,check:()=>state.clicks>=100},
   {id:"click1000",name:"Click 1,000 times",description:"Reach 1,000 total clicks.",reward:5000,check:()=>state.clicks>=1000},
-  {id:"earn10000",name:"Coin Collector",description:"Earn 10,000 Bolts total.",reward:1000,check:()=>state.totalEarned>=10000},
+  {id:"earn10000",name:"Bolt Collector",description:"Earn 10,000 Bolts total.",reward:1000,check:()=>state.totalEarned>=10000},
   {id:"streak100",name:"Streak Master",description:"Reach a 100 click streak.",reward:2500,check:()=>state.highestStreak>=100},
   {id:"pet1",name:"Pet Collector",description:"Collect your first pet.",reward:1000,check:()=>state.pets.length>=1}
 ];
 
-function claimQuest(id) {
-  const quest = quests.find(q => q.id === id);
-
+function claimQuest(id){
+  const quest = quests.find(q=>q.id===id);
   if(!quest || state.questsClaimed.includes(id) || !quest.check()) return;
 
   state.questsClaimed.push(id);
   earn(quest.reward);
   renderQuests();
   updateAll();
+  saveGame();
 }
 
-function renderQuests() {
+function renderQuests(){
   const container = document.getElementById("questItems");
+  if(!container) return;
   container.innerHTML = "";
 
-  quests.forEach(quest => {
+  quests.forEach(quest=>{
     const completed = quest.check();
     const claimed = state.questsClaimed.includes(quest.id);
-
     const item = document.createElement("div");
     item.className = "item";
-
     const title = document.createElement("h3");
     title.textContent = quest.name;
-
     const description = document.createElement("p");
     description.textContent = quest.description;
-
     const reward = document.createElement("p");
     reward.textContent = "Reward: " + quest.reward + " Bolts";
-
     const button = document.createElement("button");
     button.textContent = claimed ? "CLAIMED" : completed ? "CLAIM REWARD" : "NOT COMPLETE";
     button.disabled = !completed || claimed;
-    button.onclick = () => claimQuest(quest.id);
+    button.onclick = ()=>claimQuest(quest.id);
 
     item.append(title,description,reward,button);
     container.appendChild(item);
   });
 }
 
-function showPage(page,button) {
-  document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+function showPage(page,button){
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   document.getElementById(page).classList.remove("hidden");
-
-  document.querySelectorAll(".navButton").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
 
-  if(page === "shop") renderShop();
-  if(page === "eggs") renderEggs();
-  if(page === "pets") renderPets();
-  if(page === "quests") renderQuests();
+  if(page==="shop") renderShop();
+  if(page==="eggs") renderEggs();
+  if(page==="pets") renderPets();
+  if(page==="quests") renderQuests();
   updateAll();
 }
 
-function updateAll() {
-  const Bolts = Math.floor(state.Bolts);
+function updateAll(){
+  const bolts = Math.floor(state.Bolts);
   const multiplier = totalMultiplier();
 
   document.getElementById("sideUsername").textContent = currentUser || "Player";
   document.getElementById("sideRank").textContent = getRank();
-  document.getElementById("sideBolts").textContent = Bolts.toLocaleString();
-  document.getElementById("sideCps").textContent = Math.floor(state.cps * multiplier).toLocaleString();
+  document.getElementById("sideBolts").textContent = bolts.toLocaleString();
+  document.getElementById("sideCps").textContent = Math.floor(state.cps*multiplier).toLocaleString();
   document.getElementById("sideRebirths").textContent = state.rebirths;
 
-  document.getElementById("topBolts").textContent = Bolts.toLocaleString();
-  document.getElementById("homeBolts").textContent = Bolts.toLocaleString();
-  document.getElementById("homeCps").textContent = Math.floor(state.cps * multiplier).toLocaleString();
+  document.getElementById("topBolts").textContent = bolts.toLocaleString();
+  document.getElementById("homeBolts").textContent = bolts.toLocaleString();
+  document.getElementById("homeCps").textContent = Math.floor(state.cps*multiplier).toLocaleString();
   document.getElementById("homePower").textContent = state.clickPower.toLocaleString();
-  document.getElementById("clickValue").textContent = Math.floor(state.clickPower * multiplier).toLocaleString();
+  document.getElementById("clickValue").textContent = Math.floor(state.clickPower*multiplier).toLocaleString();
 
   document.getElementById("streakText").textContent = state.clickStreak;
   document.getElementById("streakGoal").textContent = STREAK_GOAL;
   document.getElementById("streakBar").style.width =
-    Math.min(100,state.clickStreak / STREAK_GOAL * 100) + "%";
+    Math.min(100,state.clickStreak/STREAK_GOAL*100) + "%";
 
   const frenzyButton = document.getElementById("frenzyButton");
 
-  if(state.frenzyActive) {
+  if(state.frenzyActive){
     const remaining = Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000));
     frenzyButton.disabled = true;
     frenzyButton.textContent = "🔥 FRENZY ACTIVE";
     document.getElementById("frenzyTimer").textContent = remaining + " seconds remaining";
     document.getElementById("streakMessage").textContent = "Frenzy is active!";
-  } else if(state.frenzyUnlocked) {
+  }else if(state.frenzyUnlocked){
     frenzyButton.disabled = false;
     frenzyButton.textContent = "🔥 ACTIVATE FRENZY";
     document.getElementById("frenzyTimer").textContent = "Ready to activate!";
     document.getElementById("streakMessage").textContent = "FRENZY UNLOCKED!";
-  } else {
+  }else{
     frenzyButton.disabled = true;
     frenzyButton.textContent = "🔒 FRENZY LOCKED";
     document.getElementById("frenzyTimer").textContent = "60 seconds when activated";
@@ -1076,10 +743,10 @@ function updateAll() {
   document.getElementById("rebirthCost").textContent = rebirthCost().toLocaleString();
   document.getElementById("rebirthCount").textContent = state.rebirths;
 
-  document.getElementById("statsName").textContent = currentUser;
+  document.getElementById("statsName").textContent = currentUser || "";
   document.getElementById("statsClicks").textContent = state.clicks.toLocaleString();
   document.getElementById("statsEarned").textContent = state.totalEarned.toLocaleString();
-  document.getElementById("statsBolts").textContent = Bolts.toLocaleString();
+  document.getElementById("statsBolts").textContent = bolts.toLocaleString();
   document.getElementById("statsStreak").textContent = state.highestStreak;
   document.getElementById("statsPets").textContent = state.pets.length;
   document.getElementById("statsRebirths").textContent = state.rebirths;
@@ -1089,18 +756,18 @@ function updateAll() {
   renderEggs();
 }
 
-function getRank() {
-  if(state.rebirths >= 10) return "Storm Legend";
-  if(state.rebirths >= 5) return "Storm Master";
-  if(state.Bolts >= 1000000) return "BOLTS Champion";
-  if(state.Bolts >= 100000) return "Elite Clicker";
-  if(state.Bolts >= 10000) return "Pro Clicker";
-  if(state.Bolts >= 1000) return "Rising Clicker";
+function getRank(){
+  if(state.rebirths>=10) return "Storm Legend";
+  if(state.rebirths>=5) return "Storm Master";
+  if(state.Bolts>=1000000) return "Bolts Champion";
+  if(state.Bolts>=100000) return "Elite Clicker";
+  if(state.Bolts>=10000) return "Pro Clicker";
+  if(state.Bolts>=1000) return "Rising Clicker";
   return "Rookie";
 }
 
-function exportSave() {
-  const data = JSON.stringify(state);
+function exportSave(){
+  const data = JSON.stringify(state,null,2);
   const blob = new Blob([data],{type:"application/json"});
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -1110,12 +777,10 @@ function exportSave() {
   URL.revokeObjectURL(url);
 }
 
-function resetProgress() {
+function resetProgress(){
   if(!confirm("Are you sure you want to reset all your progress?")) return;
-
   state = defaultState();
   saveGame();
-
   renderShop();
   renderEggs();
   renderPets();
@@ -1123,217 +788,123 @@ function resetProgress() {
   updateAll();
 }
 
-window.addEventListener("beforeunload",saveGame);
-</script>
+// --------------------------------
+// CLICKSTORM ORIGINAL BACKGROUND MUSIC
+// --------------------------------
 
-</body>
-</html>
-
-// CLICKSTORM - CHILL ARCADE MUSIC
-// Original procedural background music
-
-let audioContext;
+let audioContext = null;
 let musicPlaying = false;
 let musicTimer = null;
 let musicStep = 0;
 
 const bpm = 85;
-const beatLength = 60000 / bpm;
+const beatLength = 60000/bpm;
 
 const chords = [
-  [261.63, 329.63, 392.00], // C major
-  [220.00, 261.63, 329.63], // A minor
-  [174.61, 220.00, 261.63], // F major
-  [196.00, 246.94, 293.66]  // G major
+  [261.63,329.63,392.00],
+  [220.00,261.63,329.63],
+  [174.61,220.00,261.63],
+  [196.00,246.94,293.66]
 ];
 
 const melody = [
-  523.25, 659.25, 783.99, 659.25,
-  587.33, 659.25, 880.00, 783.99,
-  523.25, 587.33, 659.25, 783.99,
-  659.25, 587.33, 523.25, 392.00
+  523.25,659.25,783.99,659.25,
+  587.33,659.25,880.00,783.99,
+  523.25,587.33,659.25,783.99,
+  659.25,587.33,523.25,392.00
 ];
 
-function getAudio() {
-  if (!audioContext) {
-    audioContext = new (
-      window.AudioContext ||
-      window.webkitAudioContext
-    )();
+function getAudio(){
+  if(!audioContext){
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
   }
-
-  if (audioContext.state === "suspended") {
-    audioContext.resume();
-  }
-
+  if(audioContext.state==="suspended") audioContext.resume();
   return audioContext;
 }
 
-// Soft synth note
-function softNote(freq, duration, volume, type = "sine") {
+function softNote(freq,duration,volume,type="sine"){
   const audio = getAudio();
-
   const oscillator = audio.createOscillator();
   const filter = audio.createBiquadFilter();
   const gain = audio.createGain();
 
   oscillator.type = type;
   oscillator.frequency.value = freq;
-
   filter.type = "lowpass";
   filter.frequency.value = 1200;
 
-  gain.gain.setValueAtTime(0.001, audio.currentTime);
-  gain.gain.linearRampToValueAtTime(
-    volume,
-    audio.currentTime + 0.04
-  );
-  gain.gain.exponentialRampToValueAtTime(
-    0.001,
-    audio.currentTime + duration
-  );
+  gain.gain.setValueAtTime(0.001,audio.currentTime);
+  gain.gain.linearRampToValueAtTime(volume,audio.currentTime+0.04);
+  gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+duration);
 
   oscillator.connect(filter);
   filter.connect(gain);
   gain.connect(audio.destination);
 
   oscillator.start();
-  oscillator.stop(audio.currentTime + duration + 0.05);
+  oscillator.stop(audio.currentTime+duration+0.05);
 }
 
-// Gentle background chord
-function playChord(chord) {
-  chord.forEach((note, index) => {
-    softNote(
-      note / 2,
-      2.2,
-      0.025,
-      "triangle"
-    );
-  });
+function playChord(chord){
+  chord.forEach(note=>softNote(note/2,2.2,0.025,"triangle"));
 }
 
-// Soft retro melody
-function playMelody() {
-  const note = melody[musicStep % melody.length];
-
-  softNote(
-    note,
-    0.45,
-    0.018,
-    "triangle"
-  );
+function playMelody(){
+  const note = melody[musicStep%melody.length];
+  softNote(note,0.45,0.018,"triangle");
 }
 
-// Music controls
-function toggleMusic() {
-  if (musicPlaying) {
-    musicPlaying = false;
-    clearInterval(musicTimer);
-    musicTimer = null;
-
-    document.getElementById("musicButton").textContent =
-      "🎵 MUSIC: OFF";
-
+function toggleMusic(){
+  if(musicPlaying){
+    stopMusic();
     return;
   }
 
   getAudio();
-
   musicPlaying = true;
   musicStep = 0;
+  document.getElementById("musicButton").textContent = "🎵 MUSIC: ON";
 
-  document.getElementById("musicButton").textContent =
-    "🎵 MUSIC: ON";
+  musicTimer = setInterval(()=>{
+    const beat = musicStep%16;
 
-  musicTimer = setInterval(() => {
-    const beat = musicStep % 16;
-
-    // Change chords every 4 beats
-    if (beat % 4 === 0) {
-      playChord(chords[Math.floor(musicStep / 16) % chords.length]);
+    if(beat%4===0){
+      playChord(chords[Math.floor(musicStep/16)%chords.length]);
     }
 
-    // Play gentle melody
-    if (beat % 2 === 0) {
-      playMelody();
-    }
-
+    if(beat%2===0) playMelody();
     musicStep++;
-  }, beatLength / 2);
+  },beatLength/2);
 }
 
-// Soft BOLTS click sound
-function playBOLTSSound() {
-  const audio = getAudio();
+function stopMusic(){
+  musicPlaying = false;
+  if(musicTimer){
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
 
-  softNote(880, 0.12, 0.045, "sine");
-  softNote(1174.66, 0.16, 0.025, "triangle");
+  const button = document.getElementById("musicButton");
+  if(button) button.textContent = "🎵 MUSIC: OFF";
 }
 
-function clickBOLTS() {
-  const now = Date.now();
-
-  if(now - state.lastClick > 2500) {
-    state.clickStreak = 0;
+function playBOLTSSound(){
+  try{
+    getAudio();
+    softNote(880,0.12,0.045,"sine");
+    softNote(1174.66,0.16,0.025,"triangle");
+  }catch(error){
+    console.log("Audio could not play:",error);
   }
-
-  state.lastClick = now;
-  state.clickStreak++;
-  state.clicks++;
-
-  state.highestStreak = Math.max(
-    state.highestStreak,
-    state.clickStreak
-  );
-
-  earn(state.clickPower);
-
-  if(state.clickStreak >= STREAK_GOAL && !state.frenzyActive) {
-    state.frenzyUnlocked = true;
-  }
-
-  // PLAY CLICK SOUND
-  playBOLTSSound();
-
-  // ANIMATE BOLTS
-  const BOLTS = document.getElementById("BOLTS");
-
-  BOLTS.classList.remove("clicked");
-  void BOLTS.offsetWidth;
-  BOLTS.classList.add("clicked");
-
-  // SHOW COIN POPUP
-  const popup = document.createElement("div");
-  popup.className = "coinPopup";
-  popup.textContent = "+" + Math.floor(
-    state.clickPower * totalMultiplier()
-  );
-
-  const rect = BOLTS.getBoundingClientRect();
-
-  popup.style.left = (
-    rect.left + rect.width / 2 - 15 + window.scrollX
-  ) + "px";
-
-  popup.style.top = (
-    rect.top + window.scrollY
-  ) + "px";
-
-  document.body.appendChild(popup);
-
-  setTimeout(() => popup.remove(), 700);
-
-  updateAll();
 }
-// Save when the player leaves or switches tabs
-window.addEventListener("beforeunload", saveGame);
 
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") {
-    saveGame();
-  }
+// Save when leaving or switching browser tabs.
+window.addEventListener("beforeunload",saveGame);
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden") saveGame();
 });
+</script>
 
-// Save every 5 seconds
-setInterval(saveGame, 5000);
+</body>
+</html>
