@@ -1223,6 +1223,129 @@ async function deleteAccount(){
   stopTimers();stopMusic();currentUser=null;state=defaultState();
   alert("Your account has been deleted.");setTimeout(()=>location.reload(),1500);
 }
+<script>
+"use strict";
+/* FIX 1: stop the menus from rebuilding every second (this caused missed clicks) */
+(function(){
+  const origShop=window.renderShop,origEggs=window.renderEggs,origQuests=window.renderQuests;
+  let shopSig="",eggSig="",questSig="";
+  const filled=id=>{const el=document.getElementById(id);return !!el&&el.children.length>0};
+  window.renderShop=function(){
+    const sig=upgrades.map(u=>(state.upgrades[u.id]||0)+(state.Bolts>=getUpgradeCost(u)?"y":"n")).join("|");
+    if(sig===shopSig&&filled("shopItems"))return;
+    shopSig=sig;origShop();
+  };
+  window.renderEggs=function(){
+    const sig=eggs.map(e=>state.Bolts>=e.cost?"y":"n").join("")+packOpening;
+    if(sig===eggSig&&filled("eggItems"))return;
+    eggSig=sig;origEggs();
+  };
+  window.renderQuests=function(){
+    const sig=quests.map(q=>(q.check()?"d":"n")+(state.questsClaimed.includes(q.id)?"c":"o")).join("|");
+    if(sig===questSig&&filled("questItems"))return;
+    questSig=sig;origQuests();
+  };
+})();
+
+/* FIX 2: Owner panel and Admin panel used the same element IDs, so the Owner's
+   search, announcements and logs wrote to the wrong panel. Use classes instead. */
+function csFillPlayers(results){
+  results.innerHTML="";
+  const accounts=csAccounts();
+  const names=Object.keys(accounts).filter(n=>n.toLowerCase().includes(csPlayerSearch.toLowerCase()));
+  if(!names.length){results.textContent="No matching players found.";return}
+  names.forEach(username=>{
+    const a=accounts[username],item=document.createElement("div");item.className="adminItem";
+    const title=document.createElement("h3");title.textContent=username;
+    const details=document.createElement("p");
+    details.textContent="Rank: "+csRoleName(username)+" | Status: "+(a.banned?"Banned":"Active")+" | Warnings: "+(a.warnings||[]).length;
+    const actions=document.createElement("div");actions.className="adminActions";
+    const add=(label,cls,fn)=>{const b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;b.onclick=fn;actions.appendChild(b)};
+    add("VIEW PROFILE","",()=>csViewProfile(username));
+    if(csCan("warn")&&csCanManage(username))add("WARN","",()=>csWarn(username));
+    if(csCan("mute")&&csCanManage(username))add(a.mutedUntil>Date.now()?"UNMUTE":"MUTE","",()=>csToggleMute(username));
+    if(csCan("kick")&&csCanManage(username))add("KICK","dangerButton",()=>csKick(username));
+    if(csCan("tempban")&&csCanManage(username))add("TEMP BAN","dangerButton",()=>csTemporaryBan(username));
+    if(csCan("permanentban")&&csCanManage(username))add(a.banned?"UNBAN":"PERMANENT BAN",a.banned?"goodButton":"dangerButton",()=>csPermanentBan(username));
+    item.append(title,details,actions);results.appendChild(item);
+  });
+}
+window.csRenderPlayers=function(){document.querySelectorAll(".csPlayerResults").forEach(csFillPlayers)};
+window.csRenderLogs=function(){
+  document.querySelectorAll(".csActivityLogs").forEach(c=>{
+    c.innerHTML="";
+    const logs=csLogs().slice().reverse().slice(0,30);
+    if(!logs.length){c.textContent="No staff activity recorded yet.";return}
+    logs.forEach(log=>{
+      const item=document.createElement("div");item.className="adminItem";
+      const title=document.createElement("b");title.textContent=log.action+" — "+log.target;
+      const detail=document.createElement("p");detail.textContent=log.details||"";
+      const time=document.createElement("small");time.textContent="By "+log.by+" • "+new Date(log.time).toLocaleString();
+      item.append(title,detail,time);c.appendChild(item);
+    });
+  });
+};
+window.csRefreshPlayers=function(btn){
+  const s=btn&&btn.closest?btn.closest(".panel").querySelector(".csPlayerSearch"):null;
+  if(s)csPlayerSearch=s.value;
+  csRenderPlayers();
+};
+window.csPanelShell=function(container){
+  container.innerHTML=`
+    <div class="panel"><h2>🛡️ Staff Dashboard</h2>
+    <p>Welcome, ${csEscape(currentUser)}.</p>
+    <p><b>Your rank:</b> ${csEscape(csRoleName(currentUser))}</p>
+    <p class="muted">Your tools depend on your staff rank.</p></div>
+    <div class="panel"><h2>🔎 Player Directory</h2>
+    <input class="csPlayerSearch" placeholder="Search usernames..." style="width:95%;max-width:500px">
+    <button onclick="csRefreshPlayers(this)">SEARCH</button><div class="csPlayerResults"></div></div>
+    <div class="panel"><h2>📢 Announcements</h2>
+    <textarea class="csAnnouncementText" maxlength="300" placeholder="Write an announcement..." style="width:100%;min-height:90px"></textarea>
+    <select class="csAnnouncementType"><option value="normal">Normal announcement</option>
+    <option value="update">Game update</option><option value="event">Event announcement</option>
+    <option value="warning">Important notice</option></select>
+    <button onclick="csSendAnnouncement(this)">SEND ANNOUNCEMENT</button></div>
+    <div class="panel"><h2>📋 Staff Activity Logs</h2><div class="csActivityLogs"></div></div>`;
+  container.querySelectorAll(".csPlayerSearch").forEach(search=>{
+    search.value=csPlayerSearch;
+    search.addEventListener("input",()=>{
+      csPlayerSearch=search.value;
+      document.querySelectorAll(".csPlayerSearch").forEach(o=>{if(o!==search)o.value=csPlayerSearch});
+      csRenderPlayers();
+    });
+  });
+  csRenderPlayers();csRenderLogs();
+};
+window.csSendAnnouncement=function(btn){
+  if(!csCan("announce")){alert("You cannot send announcements.");return}
+  const panel=btn.closest(".panel");
+  const input=panel.querySelector(".csAnnouncementText");
+  const type=panel.querySelector(".csAnnouncementType").value||"normal";
+  const message=input.value.trim();if(!message){alert("Write an announcement first.");return}
+  const labels={normal:"📢 ANNOUNCEMENT",update:"🆕 GAME UPDATE",event:"🎉 SPECIAL EVENT",warning:"⚠️ IMPORTANT NOTICE"};
+  const messages=getChatMessages();
+  messages.push({username:"CLICKSTORM STAFF",text:(labels[type]||labels.normal)+"\n"+message.slice(0,300),time:Date.now(),announcement:true,by:currentUser});
+  saveChatMessages(messages);renderChat();input.value="";
+  csLog("Announcement sent","Everyone",message);alert("Announcement sent!");
+};
+
+/* FIX 3: cancelling the temp-ban reason box used to still ban the player */
+window.csTemporaryBan=async function(username){
+  if(!csCan("tempban")||!csCanManage(username)){alert("You cannot temporarily ban this player.");return}
+  const minutes=Number(await uiPrompt("Ban duration in minutes (1–10080):","60"));
+  if(!Number.isFinite(minutes)||minutes<1||minutes>10080)return;
+  const typed=await uiPrompt("Reason for the temporary ban:");
+  if(typed===null)return;
+  const reason=typed||"No reason provided.";
+  const a=csAccounts(),p=a[username];if(!p)return;
+  p.banned=true;p.banUntil=Date.now()+minutes*60000;p.banReason=reason.slice(0,250);
+  csSaveAccounts(a);csLog("Temporary ban",username,minutes+" minutes: "+reason);csRefreshAll();
+};
+
+/* FIX 4: press Enter on the login screen to log in */
+["usernameInput","passwordInput"].forEach(id=>{
+  document.getElementById(id).addEventListener("keydown",e=>{if(e.key==="Enter")login()});
+});
 </script>
 </body>
 </html>
