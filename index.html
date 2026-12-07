@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -168,7 +169,7 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
   <button id="musicButton" class="musicButton" onclick="toggleMusic()">🎵 MUSIC: OFF</button>
   <hr><p class="muted">Progress is saved in this browser and does not automatically transfer to another device.</p>
 </div></section>
-<section id="adminPanel" class="page hidden"><div class="panel"><h2>🛡️ Admin Panel</h2><p>Staff dashboard and player management.</p><div id="adminPlayerList"></div></div></section>
+<section id="adminPanel" class="page hidden"><div class="panel"><h2 id="adminPanelTitle">🛡️ Admin Panel</h2><p>Staff dashboard and player management.</p><div id="adminPlayerList"></div></div></section>
 <section id="ownerPanel" class="page hidden"><div class="panel"><h2>👑 Owner Panel</h2><p>Advanced game and staff management.</p><div id="ownerPlayerList"></div></div></section>
 </main>
 </div>
@@ -357,13 +358,29 @@ function csLog(action,target,details){
   logs.push({by:currentUser||"System",action,target:target||"-",details:details||"",time:Date.now()});
   localStorage.setItem(CS_LOG_KEY,JSON.stringify(logs.slice(-300)));
 }
+
+/* UPDATED STAFF NAVIGATION:
+   ThunderCore26 gets one combined Admin & Owner button.
+   Co-Owners keep their separate Owner Panel. */
 function updateRoleUI(){
   if(!currentUser)return;
   csNormalize();
   document.getElementById("sideRole").textContent=csRoleName(currentUser);
-  document.getElementById("navAdmin").classList.toggle("hidden",!csIsStaff(currentUser));
-  document.getElementById("navOwner").classList.toggle("hidden",!csIsOwner(currentUser)&&!csIsCoOwner(currentUser));
-  renderAdminPanel();renderOwnerPanel();
+
+  const adminButton=document.getElementById("navAdmin");
+  const ownerButton=document.getElementById("navOwner");
+  const mainOwner=csIsOwner(currentUser);
+  const coOwner=csIsCoOwner(currentUser);
+
+  adminButton.textContent=mainOwner?"👑 Admin & Owner Panel":"🛡️ Admin Panel";
+  adminButton.classList.toggle("hidden",!csIsStaff(currentUser));
+  ownerButton.classList.toggle("hidden",mainOwner||!coOwner);
+
+  const adminTitle=document.getElementById("adminPanelTitle");
+  if(adminTitle)adminTitle.textContent=mainOwner?"👑 Admin & Owner Panel":"🛡️ Admin Panel";
+
+  renderAdminPanel();
+  renderOwnerPanel();
 }
 const upgrades=[
   {id:"finger",name:"Stronger Finger",description:"+1 click power",base:25,type:"click",amount:1},
@@ -399,24 +416,15 @@ function scheduleStreakDecay(){
   if(streakResetTimer)clearTimeout(streakResetTimer);
   streakResetTimer=null;
   if(!currentUser||state.frenzyActive||state.clickStreak<=0)return;
-
-  // Every full 2.5 seconds without a click removes 5 from the streak.
   streakResetTimer=setTimeout(()=>{
     streakResetTimer=null;
     if(!currentUser||state.frenzyActive)return;
-
     const idleTime=Date.now()-Number(state.lastClick||0);
-    if(idleTime<2500){
-      scheduleStreakDecay();
-      return;
-    }
-
+    if(idleTime<2500){scheduleStreakDecay();return}
     const decayPeriods=Math.max(1,Math.floor(idleTime/2500));
     state.clickStreak=Math.max(0,state.clickStreak-(decayPeriods*5));
     state.lastClick=Date.now();
-    updateAll();
-    saveGame();
-
+    updateAll();saveGame();
     if(state.clickStreak>0)scheduleStreakDecay();
   },2500);
 }
@@ -427,8 +435,6 @@ function clickBOLTS(){
   state.highestStreak=Math.max(state.highestStreak,state.clickStreak);
   const gained=earn(state.clickPower);
   if(state.clickStreak>=STREAK_GOAL&&!state.frenzyActive)state.frenzyUnlocked=true;
-
-  // A new click restarts the inactivity timer. The streak loses 5 every 2.5 seconds while idle.
   scheduleStreakDecay();
   playBOLTSSound();animateBolts(gained);updateAll();
 }
@@ -768,99 +774,277 @@ function staffCard(username,account){
   }
   return wrap;
 }
-function renderAdminPanel(){
-  const c=document.getElementById("adminPlayerList");if(!c)return;c.innerHTML="";
-  if(!currentUser||!csIsStaff(currentUser)){c.textContent="Staff access required.";return}
-  const heading=document.createElement("h3");heading.textContent="Player Directory";c.append(heading);
-  const search=document.createElement("input");search.placeholder="Search players...";search.value=csPlayerSearch;
-  search.oninput=()=>{csPlayerSearch=search.value;const value=search.value.toLowerCase();Array.from(c.querySelectorAll(".adminItem")).forEach(card=>card.style.display=card.textContent.toLowerCase().includes(value)?"":"none")};
-  c.append(search);
+
+/* Shared owner tools are inserted into ThunderCore26's combined panel
+   and remain available in the separate Co-Owner panel. */
+function renderOwnerTools(c){
+  if(!c||!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
+
+  const title=document.createElement("h3");
+  title.textContent="👑 Staff and Game Controls";
+  c.append(title);
+
   const accounts=csAccounts();
-  Object.keys(accounts).sort().forEach(username=>{if(username.toLowerCase().includes(csPlayerSearch.toLowerCase()))c.append(staffCard(username,accounts[username]))});
-  if(csCan("announce")){
-    const h=document.createElement("h3");h.textContent="📢 Send Announcement";c.append(h);
-    const input=document.createElement("textarea");input.id="staffAnnouncement";input.maxLength=300;input.placeholder="Write an announcement (max 300 characters)";c.append(input);
-    const b=document.createElement("button");b.textContent="SEND ANNOUNCEMENT";b.onclick=sendAnnouncement;c.append(b);
-  }
-  const logs=csLogs();
+  Object.keys(accounts).sort().forEach(username=>{
+    if(!csCanManageStaff(username))return;
+
+    const a=accounts[username];
+    const item=document.createElement("div");
+    item.className="adminItem";
+
+    const p=document.createElement("p");
+    p.textContent=username+" — "+csRoleName(username);
+
+    const select=document.createElement("select");
+    const options=[
+      ["0","Player"],
+      ["1","Tier 1 - Trial Admin"],
+      ["2","Tier 2 - Junior Admin"],
+      ["3","Tier 3 - Moderator"],
+      ["4","Tier 4 - Senior Moderator"],
+      ["5","Tier 5 - Head Moderator"],
+      ["6","Tier 6 - Junior Administrator"],
+      ["7","Tier 7 - Senior Administrator"],
+      ["8","Tier 8 - Head Administrator"],
+      ["9","Tier 9 - Executive Admin"]
+    ];
+
+    if(csIsOwner(currentUser))options.push(["10","Tier 10 - Co-Owner"]);
+
+    options.forEach(([value,label])=>{
+      const opt=document.createElement("option");
+      opt.value=value;
+      opt.textContent=label;
+      select.append(opt);
+    });
+
+    select.value=String(Number(a.adminTier)||0);
+
+    const apply=document.createElement("button");
+    apply.textContent="UPDATE ROLE";
+    apply.onclick=()=>setStaffTier(username,select.value);
+
+    item.append(p,select,apply);
+
+    if(a.banned&&csIsOwner(currentUser)){
+      const unban=document.createElement("button");
+      unban.textContent="UNBAN";
+      unban.className="goodButton";
+      unban.onclick=()=>unbanPlayer(username);
+      item.append(unban);
+    }
+
+    c.append(item);
+  });
+
+  const settings=csSettings();
+  const maintenance=document.createElement("div");
+  maintenance.className="adminItem";
+
+  const mh=document.createElement("h3");
+  mh.textContent="Maintenance Mode";
+
+  const mp=document.createElement("p");
+  mp.textContent=settings.maintenance?"Currently ON":"Currently OFF";
+
+  maintenance.append(mh,mp);
+
   if(csIsOwner(currentUser)){
-    const h=document.createElement("h3");h.textContent="Recent Staff Activity";c.append(h);
-    logs.slice(-20).reverse().forEach(log=>{const p=document.createElement("p");p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+": "+log.action+" ("+log.target+") "+log.details;c.append(p)});
+    const toggle=document.createElement("button");
+    toggle.textContent=settings.maintenance?"TURN OFF":"TURN ON";
+    toggle.onclick=()=>setMaintenance(!settings.maintenance);
+    maintenance.append(toggle);
+  }else{
+    const note=document.createElement("p");
+    note.textContent="Only the main Owner can change maintenance mode.";
+    maintenance.append(note);
+  }
+
+  c.append(maintenance);
+
+  if(csCan("events")){
+    const event=document.createElement("div");
+    event.className="adminItem";
+
+    const eh=document.createElement("h3");
+    eh.textContent="Game Events";
+
+    const ep=document.createElement("p");
+    ep.textContent=settings.eventEnds>Date.now()?
+      (settings.event||"Event")+" — "+(settings.multiplier||1)+"x":
+      "No active event";
+
+    const eb=document.createElement("button");
+    eb.textContent="START MULTIPLIER EVENT";
+    eb.onclick=setGameEvent;
+
+    event.append(eh,ep,eb);
+    c.append(event);
+  }
+
+  if(csIsOwner(currentUser)){
+    const logs=csLogs();
+    const lh=document.createElement("h3");
+    lh.textContent="📋 Complete Staff Action Log";
+    c.append(lh);
+
+    if(!logs.length){
+      const empty=document.createElement("p");
+      empty.textContent="No staff actions have been recorded yet.";
+      c.append(empty);
+    }
+
+    logs.slice().reverse().forEach(log=>{
+      const p=document.createElement("p");
+      p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+" — "+log.action+" — "+log.target+" — "+log.details;
+      c.append(p);
+    });
+  }
+}
+
+function renderAdminPanel(){
+  const c=document.getElementById("adminPlayerList");
+  if(!c)return;
+  c.innerHTML="";
+
+  if(!currentUser||!csIsStaff(currentUser)){
+    c.textContent="Staff access required.";
+    return;
+  }
+
+  const heading=document.createElement("h3");
+  heading.textContent="Player Directory";
+  c.append(heading);
+
+  const search=document.createElement("input");
+  search.placeholder="Search players...";
+  search.value=csPlayerSearch;
+
+  search.oninput=()=>{
+    csPlayerSearch=search.value;
+    const value=search.value.toLowerCase();
+    Array.from(c.querySelectorAll(".adminItem")).forEach(card=>{
+      card.style.display=card.textContent.toLowerCase().includes(value)?"":"none";
+    });
+  };
+
+  c.append(search);
+
+  const accounts=csAccounts();
+  Object.keys(accounts).sort().forEach(username=>{
+    if(username.toLowerCase().includes(csPlayerSearch.toLowerCase())){
+      c.append(staffCard(username,accounts[username]));
+    }
+  });
+
+  if(csCan("announce")){
+    const h=document.createElement("h3");
+    h.textContent="📢 Send Announcement";
+    c.append(h);
+
+    const input=document.createElement("textarea");
+    input.id="staffAnnouncement";
+    input.maxLength=300;
+    input.placeholder="Write an announcement (max 300 characters)";
+    c.append(input);
+
+    const b=document.createElement("button");
+    b.textContent="SEND ANNOUNCEMENT";
+    b.onclick=sendAnnouncement;
+    c.append(b);
+  }
+
+  /* Main Owner sees the full Owner tools inside this same panel. */
+  if(csIsOwner(currentUser)){
+    renderOwnerTools(c);
+  }else if(csIsCoOwner(currentUser)){
+    const note=document.createElement("p");
+    note.textContent="Use the separate Owner Panel for staff and game controls.";
+    c.append(note);
+  }
+
+  if(csIsOwner(currentUser)){
+    const logs=csLogs();
+    const h=document.createElement("h3");
+    h.textContent="Recent Staff Activity";
+    c.append(h);
+
+    logs.slice(-20).reverse().forEach(log=>{
+      const p=document.createElement("p");
+      p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+": "+log.action+" ("+log.target+") "+log.details;
+      c.append(p);
+    });
   }
 }
 function unbanPlayer(username){
   if(!currentUser||!csIsOwner(currentUser))return;
-  const accounts=csAccounts(),a=accounts[username];if(!a||!csCanManage(username))return;
-  a.banned=false;a.banUntil=0;a.banReason="";csSaveAccounts(accounts);
-  csLog("Unbanned player",username,"");renderAdminPanel();renderOwnerPanel();
+  const accounts=csAccounts(),a=accounts[username];
+  if(!a||!csCanManage(username))return;
+  a.banned=false;a.banUntil=0;a.banReason="";
+  csSaveAccounts(accounts);
+  csLog("Unbanned player",username,"");
+  renderAdminPanel();renderOwnerPanel();
 }
 function setStaffTier(username,tier){
   tier=Number(tier);
   if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
   if(!Number.isInteger(tier)||tier<0||tier>10||!csCanManageStaff(username))return;
   if(tier===10&&!csIsOwner(currentUser))return;
-  const accounts=csAccounts(),a=accounts[username];if(!a)return;
+
+  const accounts=csAccounts(),a=accounts[username];
+  if(!a)return;
+
   if(tier===10){a.role="Co-Owner";a.adminTier=10}
   else if(tier>=1){a.role="Admin";a.adminTier=tier}
   else{a.role="Player";a.adminTier=0}
-  csSaveAccounts(accounts);csLog("Changed staff tier",username,"New tier: "+tier);
-  updateRoleUI();renderAdminPanel();renderOwnerPanel();
+
+  csSaveAccounts(accounts);
+  csLog("Changed staff tier",username,"New tier: "+tier);
+  updateRoleUI();
+  renderAdminPanel();
+  renderOwnerPanel();
 }
 function setMaintenance(enabled){
   if(!currentUser||!csIsOwner(currentUser))return;
-  const settings=csSettings();settings.maintenance=!!enabled;csSaveSettings(settings);
+  const settings=csSettings();
+  settings.maintenance=!!enabled;
+  csSaveSettings(settings);
   csLog(enabled?"Enabled maintenance mode":"Disabled maintenance mode","Game","");
-  renderOwnerPanel();alert(enabled?"Maintenance mode enabled.":"Maintenance mode disabled.");
+  renderAdminPanel();
+  renderOwnerPanel();
+  alert(enabled?"Maintenance mode enabled.":"Maintenance mode disabled.");
 }
 function setGameEvent(){
   if(!currentUser||!csCan("events"))return;
+
   const multiplier=Number(prompt("Enter event multiplier (for example 2 for 2x):","2"));
   if(!Number.isFinite(multiplier)||multiplier<1||multiplier>10)return;
+
   const minutes=Number(prompt("How many minutes should the event last?","30"));
   if(!Number.isFinite(minutes)||minutes<1||minutes>1440)return;
-  const settings=csSettings();settings.multiplier=multiplier;settings.event="Staff event";settings.eventEnds=Date.now()+minutes*60*1000;
-  csSaveSettings(settings);csLog("Started game event","All players",multiplier+"x for "+minutes+" minutes");
-  alert("Event started. The multiplier applies to players using this browser.");renderOwnerPanel();
+
+  const settings=csSettings();
+  settings.multiplier=multiplier;
+  settings.event="Staff event";
+  settings.eventEnds=Date.now()+minutes*60*1000;
+  csSaveSettings(settings);
+
+  csLog("Started game event","All players",multiplier+"x for "+minutes+" minutes");
+  alert("Event started. The multiplier applies to players using this browser.");
+  renderAdminPanel();
+  renderOwnerPanel();
 }
 function renderOwnerPanel(){
-  const c=document.getElementById("ownerPlayerList");if(!c)return;c.innerHTML="";
-  if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser))){c.textContent="Owner access required.";return}
-  const title=document.createElement("h3");title.textContent="Staff and Game Controls";c.append(title);
-  const accounts=csAccounts();
-  Object.keys(accounts).sort().forEach(username=>{
-    if(!csCanManageStaff(username))return;
-    const a=accounts[username],item=document.createElement("div");item.className="adminItem";
-    const p=document.createElement("p");p.textContent=username+" — "+csRoleName(username);
-    const select=document.createElement("select");
-    const options=[["0","Player"],["1","Tier 1 - Trial Admin"],["2","Tier 2 - Junior Admin"],["3","Tier 3 - Moderator"],["4","Tier 4 - Senior Moderator"],["5","Tier 5 - Head Moderator"],["6","Tier 6 - Junior Administrator"],["7","Tier 7 - Senior Administrator"],["8","Tier 8 - Head Administrator"],["9","Tier 9 - Executive Admin"]];
-    if(csIsOwner(currentUser))options.push(["10","Tier 10 - Co-Owner"]);
-    options.forEach(([value,label])=>{const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt)});
-    select.value=String(Number(a.adminTier)||0);
-    const apply=document.createElement("button");apply.textContent="UPDATE ROLE";apply.onclick=()=>setStaffTier(username,select.value);
-    item.append(p,select,apply);
-    if(a.banned&&csIsOwner(currentUser)){const unban=document.createElement("button");unban.textContent="UNBAN";unban.className="goodButton";unban.onclick=()=>unbanPlayer(username);item.append(unban)}
-    c.append(item);
-  });
-  const settings=csSettings(),maintenance=document.createElement("div");maintenance.className="adminItem";
-  const mh=document.createElement("h3");mh.textContent="Maintenance Mode";
-  const mp=document.createElement("p");mp.textContent=settings.maintenance?"Currently ON":"Currently OFF";
-  maintenance.append(mh,mp);
-  if(csIsOwner(currentUser)){
-    const toggle=document.createElement("button");toggle.textContent=settings.maintenance?"TURN OFF":"TURN ON";
-    toggle.onclick=()=>setMaintenance(!settings.maintenance);maintenance.append(toggle);
+  const c=document.getElementById("ownerPlayerList");
+  if(!c)return;
+  c.innerHTML="";
+
+  if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser))){
+    c.textContent="Owner access required.";
+    return;
   }
-  c.append(maintenance);
-  if(csCan("events")){
-    const event=document.createElement("div");event.className="adminItem";
-    const eh=document.createElement("h3");eh.textContent="Game Events";
-    const ep=document.createElement("p");ep.textContent=settings.eventEnds>Date.now()?(settings.event||"Event")+" — "+(settings.multiplier||1)+"x":"No active event";
-    const eb=document.createElement("button");eb.textContent="START MULTIPLIER EVENT";eb.onclick=setGameEvent;
-    event.append(eh,ep,eb);c.append(event);
-  }
-  if(csIsOwner(currentUser)){
-    const logs=csLogs(),lh=document.createElement("h3");lh.textContent="Complete Staff Action Log";c.append(lh);
-    logs.slice().reverse().forEach(log=>{const p=document.createElement("p");p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+" — "+log.action+" — "+log.target+" — "+log.details;c.append(p)});
-  }
+
+  renderOwnerTools(c);
 }
 window.addEventListener("beforeunload",()=>{if(currentUser)saveGame()});
 </script>
