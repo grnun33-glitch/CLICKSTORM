@@ -325,6 +325,7 @@ function startGame(){
   if(state.frenzyActive&&Date.now()>=state.frenzyEnd){state.frenzyActive=false;state.frenzyEnd=0}
   updateRoleUI();updateAll();renderShop();renderEggs();renderPets();renderQuests();renderChat();
   stopTimers();
+  if(state.clickStreak>0&&!state.frenzyActive)scheduleStreakDecay();
   gameTimer=setInterval(gameTick,1000);
   saveTimer=setInterval(saveGame,5000);
 }
@@ -395,26 +396,41 @@ function earn(amount){
   const gained=Math.floor(amount*totalMultiplier());
   state.Bolts+=gained;state.totalEarned+=gained;return gained;
 }
+function scheduleStreakDecay(){
+  if(streakResetTimer)clearTimeout(streakResetTimer);
+  streakResetTimer=null;
+  if(!currentUser||state.frenzyActive||state.clickStreak<=0)return;
+
+  // Every full 2.5 seconds without a click removes 5 from the streak.
+  streakResetTimer=setTimeout(()=>{
+    streakResetTimer=null;
+    if(!currentUser||state.frenzyActive)return;
+
+    const idleTime=Date.now()-Number(state.lastClick||0);
+    if(idleTime<2500){
+      scheduleStreakDecay();
+      return;
+    }
+
+    const decayPeriods=Math.max(1,Math.floor(idleTime/2500));
+    state.clickStreak=Math.max(0,state.clickStreak-(decayPeriods*5));
+    state.lastClick=Date.now();
+    updateAll();
+    saveGame();
+
+    if(state.clickStreak>0)scheduleStreakDecay();
+  },2500);
+}
 function clickBOLTS(){
-  const now=Date.now();
-  if(now-state.lastClick>2500)state.clickStreak=0;
-  state.lastClick=now;state.clickStreak++;state.clicks++;
+  state.lastClick=Date.now();
+  state.clickStreak++;
+  state.clicks++;
   state.highestStreak=Math.max(state.highestStreak,state.clickStreak);
   const gained=earn(state.clickPower);
   if(state.clickStreak>=STREAK_GOAL&&!state.frenzyActive)state.frenzyUnlocked=true;
 
-  // Reset the streak after 2.5 seconds without another click.
-  if(streakResetTimer)clearTimeout(streakResetTimer);
-  streakResetTimer=setTimeout(()=>{
-    if(currentUser&&!state.frenzyActive&&Date.now()-state.lastClick>=2500){
-      state.clickStreak=0;
-      state.lastClick=0;
-      updateAll();
-      saveGame();
-    }
-    streakResetTimer=null;
-  },2500);
-
+  // A new click restarts the inactivity timer. The streak loses 5 every 2.5 seconds while idle.
+  scheduleStreakDecay();
   playBOLTSSound();animateBolts(gained);updateAll();
 }
 function animateBolts(gained){
@@ -548,376 +564,306 @@ async function rebirth(){
   document.getElementById("rebirthMessage").textContent="Rebirth complete! Your permanent multiplier increased!";
   renderShop();updateAll();saveGame();
 }
-const quests=[
-  {id:"click100",name:"Click 100 times",description:"Reach 100 total clicks.",reward:500,check:()=>state.clicks>=100},
-  {id:"click1000",name:"Click 1,000 times",description:"Reach 1,000 total clicks.",reward:5000,check:()=>state.clicks>=1000},
-  {id:"earn10000",name:"Bolt Collector",description:"Earn 10,000 Bolts total.",reward:1000,check:()=>state.totalEarned>=10000},
-  {id:"streak100",name:"Streak Master",description:"Reach a 100 click streak.",reward:2500,check:()=>state.highestStreak>=100},
-  {id:"pet1",name:"Pet Collector",description:"Collect your first pet.",reward:1000,check:()=>state.pets.length>=1}
-];
-function claimQuest(id){
-  const q=quests.find(x=>x.id===id);
-  if(!q||state.questsClaimed.includes(id)||!q.check())return;
-  state.questsClaimed.push(id);earn(q.reward);renderQuests();updateAll();saveGame();
-}
-function renderQuests(){
-  const c=document.getElementById("questItems");if(!c)return;c.innerHTML="";
-  quests.forEach(q=>{
-    const done=q.check(),claimed=state.questsClaimed.includes(q.id);
-    const item=document.createElement("div");item.className="item";
-    const h=document.createElement("h3");h.textContent=q.name;
-    const p=document.createElement("p");p.textContent=q.description;
-    const r=document.createElement("p");r.textContent="Reward: "+q.reward+" Bolts";
-    const b=document.createElement("button");b.textContent=claimed?"CLAIMED":done?"CLAIM REWARD":"NOT COMPLETE";
-    b.disabled=!done||claimed;b.onclick=()=>claimQuest(q.id);
-    item.append(h,p,r,b);c.appendChild(item);
-  });
-}
-function getChatMessages(){
-  try{const m=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");return Array.isArray(m)?m:[]}
-  catch(e){return []}
-}
-function saveChatMessages(m){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(m.slice(-CHAT_MAX_MESSAGES)))}catch(e){alert("Could not save this message.")}}
-function renderChat(){
-  const c=document.getElementById("chatMessages");if(!c)return;
-  const messages=getChatMessages();c.innerHTML="";
-  if(!messages.length){const empty=document.createElement("div");empty.className="chatEmpty";empty.textContent="No messages yet. Start the conversation!";c.appendChild(empty);return}
-  messages.forEach(m=>{
-    const bubble=document.createElement("div");bubble.className="chatMessage";
-    if(m.username===currentUser)bubble.classList.add("mine");
-    if(m.bot||m.username==="Thunder_Bot")bubble.classList.add("thunderBot");
-    const header=document.createElement("div");header.className="chatMessageHeader";
-    const name=document.createElement("b");name.textContent=m.username||"Player";
-    const time=document.createElement("small");const d=new Date(m.time);time.textContent=Number.isNaN(d.getTime())?"":d.toLocaleString();
-    const text=document.createElement("p");text.className="chatMessageText";text.textContent=m.text||"";
-    header.append(name,time);bubble.append(header,text);c.appendChild(bubble);
-  });
-  c.scrollTop=c.scrollHeight;
-}
-function sendChatMessage(event){
-  event.preventDefault();if(!currentUser)return;
-  const account=csAccounts()[currentUser];
-  if(account?.mutedUntil>Date.now()){alert("You are muted until "+new Date(account.mutedUntil).toLocaleString());return}
-  const input=document.getElementById("chatInput"),message=input.value.trim();if(!message)return;
-  const messages=getChatMessages();messages.push({username:currentUser,text:message.slice(0,300),time:Date.now()});
-  saveChatMessages(messages);input.value="";renderChat();
-}
-function getRank(){
-  if(state.rebirths>=10)return "Storm Legend";
-  if(state.rebirths>=5)return "Storm Master";
-  if(state.Bolts>=1000000)return "Bolts Champion";
-  if(state.Bolts>=100000)return "Elite Clicker";
-  if(state.Bolts>=10000)return "Pro Clicker";
-  if(state.Bolts>=1000)return "Rising Clicker";
-  return "Rookie";
-}
-function updateAll(){
-  const bolts=Math.floor(state.Bolts),mult=totalMultiplier();
-  const cps=Math.floor((state.cps+getPetCps())*mult);
-  document.getElementById("sideUsername").textContent=currentUser||"Player";
-  document.getElementById("sideRank").textContent=getRank();
-  document.getElementById("sideBolts").textContent=bolts.toLocaleString();
-  document.getElementById("sideCps").textContent=cps.toLocaleString();
-  document.getElementById("sideRebirths").textContent=state.rebirths;
-  document.getElementById("topBolts").textContent=bolts.toLocaleString();
-  document.getElementById("homeBolts").textContent=bolts.toLocaleString();
-  document.getElementById("homeCps").textContent=cps.toLocaleString();
-  document.getElementById("homePower").textContent=state.clickPower.toLocaleString();
-  document.getElementById("clickValue").textContent=Math.floor(state.clickPower*mult).toLocaleString();
-  document.getElementById("petCpsDisplay").textContent=getPetCps().toLocaleString();
-  document.getElementById("streakText").textContent=state.clickStreak;
-  document.getElementById("streakGoal").textContent=STREAK_GOAL;
-  document.getElementById("streakBar").style.width=Math.min(100,state.clickStreak/STREAK_GOAL*100)+"%";
-  const fb=document.getElementById("frenzyButton");
-  if(state.frenzyActive){
-    const remaining=Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000));
-    fb.disabled=true;fb.textContent="🔥 FRENZY ACTIVE";
-    document.getElementById("frenzyTimer").textContent=remaining+" seconds remaining";
-    document.getElementById("streakMessage").textContent="Frenzy is active!";
-  }else if(state.frenzyUnlocked){
-    fb.disabled=false;fb.textContent="🔥 ACTIVATE FRENZY";
-    document.getElementById("frenzyTimer").textContent="Ready to activate!";
-    document.getElementById("streakMessage").textContent="FRENZY UNLOCKED!";
-  }else{
-    fb.disabled=true;fb.textContent="🔒 FRENZY LOCKED";
-    document.getElementById("frenzyTimer").textContent="60 seconds when activated";
-    document.getElementById("streakMessage").textContent="Keep clicking to unlock Frenzy!";
-  }
-  document.getElementById("battlePower").textContent=getBattlePower();
-  document.getElementById("rebirthCost").textContent=rebirthCost().toLocaleString();
-  document.getElementById("rebirthCount").textContent=state.rebirths;
-  document.getElementById("statsName").textContent=currentUser||"";
-  document.getElementById("statsClicks").textContent=state.clicks.toLocaleString();
-  document.getElementById("statsEarned").textContent=state.totalEarned.toLocaleString();
-  document.getElementById("statsBolts").textContent=bolts.toLocaleString();
-  document.getElementById("statsStreak").textContent=state.highestStreak;
-  document.getElementById("statsPets").textContent=state.pets.length;
-  document.getElementById("statsRebirths").textContent=state.rebirths;
-  renderQuests();renderShop();renderEggs();
-}
+function uiConfirm(message){return Promise.resolve(window.confirm(message))}
 function showPage(page,button){
-  if(!currentUser)return;
-  if(page==="adminPanel"&&!csCan("view")){alert("Your rank cannot open this panel.");return}
-  if(page==="ownerPanel"&&!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)){alert("Only the Owner and Co-Owner can open this panel.");return}
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-  const target=document.getElementById(page);if(!target)return;
-  target.classList.remove("hidden");
+  const target=document.getElementById(page);if(target)target.classList.remove("hidden");
   document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
   if(button)button.classList.add("active");
-  if(page==="shop")renderShop();if(page==="eggs")renderEggs();
-  if(page==="pets")renderPets();if(page==="quests")renderQuests();
-  if(page==="chat")renderChat();if(page==="adminPanel")renderAdminPanel();
-  if(page==="ownerPanel")renderOwnerPanel();updateAll();
+  if(page==="adminPanel")renderAdminPanel();
+  if(page==="ownerPanel")renderOwnerPanel();
+  if(page==="chat")renderChat();
+}
+function formatNumber(value){return (Number(value)||0).toLocaleString()}
+function updateAll(){
+  if(!currentUser)return;
+  const cps=state.cps+getPetCps();
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
+  set("sideUsername",currentUser);
+  set("sideRank",state.rebirths>=10?"Storm Legend":state.rebirths>=5?"Storm Master":state.rebirths>=1?"Veteran":"Rookie");
+  set("sideBolts",formatNumber(state.Bolts));set("sideCps",formatNumber(cps));set("sideRebirths",formatNumber(state.rebirths));
+  set("topBolts",formatNumber(state.Bolts));set("homeBolts",formatNumber(state.Bolts));set("homeCps",formatNumber(cps));
+  set("homePower",formatNumber(state.clickPower));set("clickValue",formatNumber(state.clickPower));
+  set("streakText",formatNumber(state.clickStreak));set("streakGoal",STREAK_GOAL);
+  set("streakMessage",state.frenzyUnlocked?"⚡ Frenzy is unlocked! Activate it when ready!":"Keep clicking to unlock Frenzy!");
+  const bar=document.getElementById("streakBar");
+  if(bar)bar.style.width=Math.min(100,state.clickStreak/STREAK_GOAL*100)+"%";
+  const frenzy=document.getElementById("frenzyButton");
+  if(frenzy){
+    frenzy.disabled=!state.frenzyUnlocked||state.frenzyActive;
+    frenzy.textContent=state.frenzyActive?"🔥 FRENZY ACTIVE":state.frenzyUnlocked?"🔥 ACTIVATE FRENZY":"🔒 FRENZY LOCKED";
+  }
+  set("frenzyTimer",state.frenzyActive?Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000))+" seconds remaining":"60 seconds when activated");
+  set("battlePower",formatNumber(getBattlePower()));set("rebirthCost",formatNumber(rebirthCost()));set("rebirthCount",formatNumber(state.rebirths));
+  set("statsName",currentUser);set("statsClicks",formatNumber(state.clicks));set("statsEarned",formatNumber(state.totalEarned));
+  set("statsBolts",formatNumber(state.Bolts));set("statsStreak",formatNumber(state.highestStreak));
+  set("statsPets",formatNumber(state.pets.length));set("statsRebirths",formatNumber(state.rebirths));
+  renderShop();renderEggs();
 }
 function exportSave(){
-  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),link=document.createElement("a");
-  link.href=url;link.download="CLICKSTORM-save.json";link.click();URL.revokeObjectURL(url);
+  if(!currentUser)return;
+  const blob=new Blob([JSON.stringify({username:currentUser,saveVersion:SAVE_VERSION,state},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="clickstorm-"+currentUser+"-save.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function resetProgress(){
-  if(!await uiConfirm("Are you sure you want to reset all your progress?"))return;
-  state=defaultState();
-  if(streakResetTimer)clearTimeout(streakResetTimer);streakResetTimer=null;
-  saveGame();renderShop();renderEggs();renderPets();renderQuests();updateAll();
+  if(!currentUser||!await uiConfirm("Reset all game progress for this account? This cannot be undone."))return;
+  state=defaultState();saveGame();renderPets();renderQuests();updateAll();
 }
 async function deleteAccount(){
-  if(!currentUser)return;
-  if(isAdminUsername(currentUser)){showToast("The CLICKSTORM Owner account cannot be deleted!");return}
-  const password=await uiPrompt("Enter your password to delete your account:");
-  if(password===null)return;
-  const accounts=getAccounts(),a=accounts[currentUser];
-  if(!a||a.password!==password){showToast("Incorrect password.");return}
-  if(!await uiConfirm("Are you absolutely sure? Your account and progress will be permanently deleted."))return;
-  delete accounts[currentUser];saveAccounts(accounts);stopTimers();stopMusic();
-  currentUser=null;state=defaultState();showToast("Your account has been deleted.");location.reload();
+  if(!currentUser||!await uiConfirm("Permanently delete this account and its progress from this browser?"))return;
+  const accounts=getAccounts();delete accounts[currentUser];saveAccounts(accounts);
+  stopTimers();stopMusic();currentUser=null;location.reload();
 }
-function stopTimers(){if(gameTimer)clearInterval(gameTimer);if(saveTimer)clearInterval(saveTimer);gameTimer=saveTimer=null;if(streakResetTimer)clearTimeout(streakResetTimer);streakResetTimer=null}
-/* MUSIC */
-const bpm=85,beatLength=60000/bpm;
-const chords=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
-const melody=[523.25,659.25,783.99,659.25,587.33,659.25,880,783.99,523.25,587.33,659.25,783.99,659.25,587.33,523.25,392];
-function getAudio(){if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==="suspended")audioContext.resume();return audioContext}
-function softNote(freq,duration,volume,type="sine"){
-  const audio=getAudio(),osc=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
-  osc.type=type;osc.frequency.value=freq;filter.type="lowpass";filter.frequency.value=1200;
-  gain.gain.setValueAtTime(.001,audio.currentTime);
-  gain.gain.linearRampToValueAtTime(volume,audio.currentTime+.04);
-  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
-  osc.connect(filter);filter.connect(gain);gain.connect(audio.destination);
-  osc.start();osc.stop(audio.currentTime+duration+.05);
+function playBOLTSSound(){
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+    if(!audioContext)audioContext=new AudioCtx();
+    if(audioContext.state==="suspended")audioContext.resume();
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+    osc.type="sine";osc.frequency.setValueAtTime(520,audioContext.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880,audioContext.currentTime+.08);
+    gain.gain.setValueAtTime(.04,audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.13);
+    osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.14);
+  }catch(e){}
 }
-function playChord(chord){chord.forEach(n=>softNote(n/2,2.2,.025,"triangle"))}
-function playMelody(){softNote(melody[musicStep%melody.length],.45,.018,"triangle")}
 function toggleMusic(){
-  if(musicPlaying){stopMusic();return}
-  getAudio();musicPlaying=true;musicStep=0;
-  document.getElementById("musicButton").textContent="🎵 MUSIC: ON";
-  musicTimer=setInterval(()=>{
-    const beat=musicStep%16;
-    if(beat%4===0)playChord(chords[Math.floor(musicStep/16)%chords.length]);
-    if(beat%2===0)playMelody();musicStep++;
-  },beatLength/2);
+  musicPlaying=!musicPlaying;
+  if(musicPlaying)startMusic();else stopMusic();
+  const b=document.getElementById("musicButton");if(b)b.textContent=musicPlaying?"🎵 MUSIC: ON":"🎵 MUSIC: OFF";
+}
+function startMusic(){
+  if(musicTimer)return;
+  const notes=[261.63,329.63,392,329.63,220,293.66,349.23,293.66];
+  const play=()=>{
+    if(!musicPlaying)return;
+    try{
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+      if(!audioContext)audioContext=new AudioCtx();
+      if(audioContext.state==="suspended")audioContext.resume();
+      const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+      osc.type="sine";osc.frequency.value=notes[musicStep++%notes.length];
+      gain.gain.setValueAtTime(.012,audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.42);
+      osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.43);
+    }catch(e){}
+  };
+  play();musicTimer=setInterval(play,500);
 }
 function stopMusic(){
   musicPlaying=false;if(musicTimer)clearInterval(musicTimer);musicTimer=null;
   const b=document.getElementById("musicButton");if(b)b.textContent="🎵 MUSIC: OFF";
 }
-function playBOLTSSound(){try{getAudio();softNote(880,.12,.045,"sine");softNote(1174.66,.16,.025,"triangle")}catch(e){}}
-/* STAFF SYSTEM */
-function csEscape(value){
-  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function renderQuests(){
+  const c=document.getElementById("questItems");if(!c)return;c.innerHTML="";
+  const quests=[
+    {id:"click25",name:"Getting Started",description:"Make 25 clicks",goal:25,value:state.clicks},
+    {id:"click100",name:"Click Champion",description:"Make 100 clicks",goal:100,value:state.clicks},
+    {id:"earn1000",name:"Bolt Collector",description:"Earn 1,000 Bolts total",goal:1000,value:state.totalEarned},
+    {id:"pets3",name:"Pet Friend",description:"Collect 3 pets",goal:3,value:state.pets.length},
+    {id:"rebirth1",name:"Fresh Start",description:"Rebirth once",goal:1,value:state.rebirths}
+  ];
+  quests.forEach(q=>{
+    const claimed=state.questsClaimed.includes(q.id),complete=q.value>=q.goal;
+    const item=document.createElement("div");item.className="item";
+    const h=document.createElement("h3");h.textContent=q.name;
+    const p=document.createElement("p");p.textContent=q.description+" ("+Math.min(q.value,q.goal).toLocaleString()+"/"+q.goal+")";
+    const b=document.createElement("button");b.textContent=claimed?"CLAIMED":complete?"CLAIM REWARD (+250 Bolts)":"IN PROGRESS";b.disabled=claimed||!complete;
+    b.onclick=()=>{state.questsClaimed.push(q.id);earn(250);renderQuests();updateAll();saveGame()};
+    item.append(h,p,b);c.appendChild(item);
+  });
 }
-function csRenderPlayers(){
-  const results=document.getElementById("csPlayerResults");if(!results)return;
-  results.innerHTML="";
-  const accounts=csAccounts();
-  const names=Object.keys(accounts).filter(n=>n.toLowerCase().includes(csPlayerSearch.toLowerCase()));
-  if(!names.length){results.textContent="No matching players found.";return}
-  names.forEach(username=>{
-    const a=accounts[username],item=document.createElement("div");item.className="adminItem";
-    const title=document.createElement("h3");title.textContent=username;
-    const details=document.createElement("p");
-    details.textContent="Rank: "+csRoleName(username)+" | Status: "+(a.banned?"Banned":"Active")+" | Warnings: "+(a.warnings||[]).length;
+function getChatMessages(){
+  try{const v=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}
+}
+function renderChat(){
+  const box=document.getElementById("chatMessages");if(!box)return;
+  const messages=getChatMessages();
+  const announcements=(csSettings().announcements||[]).map(a=>({username:"📢 ANNOUNCEMENT",text:a.text,time:a.time,bot:true}));
+  const all=messages.concat(announcements).sort((a,b)=>(a.time||0)-(b.time||0)).slice(-CHAT_MAX_MESSAGES);
+  box.innerHTML="";
+  if(!all.length){const empty=document.createElement("div");empty.className="chatEmpty";empty.textContent="No messages yet. Start the conversation!";box.appendChild(empty);return}
+  all.forEach(m=>{
+    const div=document.createElement("div");
+    div.className="chatMessage"+(m.username===currentUser?" mine":"")+(m.bot?" thunderBot":"");
+    const header=document.createElement("div");header.className="chatMessageHeader";
+    const name=document.createElement("b");name.textContent=m.username||"Player";
+    const time=document.createElement("small");time.textContent=m.time?new Date(m.time).toLocaleString():"";
+    const body=document.createElement("p");body.className="chatMessageText";body.textContent=m.text||"";
+    header.append(name,time);div.append(header,body);box.appendChild(div);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function sendChatMessage(event){
+  if(event)event.preventDefault();
+  const input=document.getElementById("chatInput"),message=input.value.trim();
+  if(!currentUser||!message)return;
+  const accounts=csAccounts(),account=accounts[currentUser]||{};
+  if(account.mutedUntil>Date.now()){alert("You are muted until "+new Date(account.mutedUntil).toLocaleString()+".");return}
+  const messages=getChatMessages();
+  messages.push({username:currentUser,text:message.slice(0,300),time:Date.now()});
+  localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(messages.slice(-CHAT_MAX_MESSAGES)));
+  input.value="";renderChat();
+}
+function staffActionAllowed(target,permission){
+  return !!currentUser&&csCan(permission)&&csCanManage(target);
+}
+function staffWarn(target){
+  if(!staffActionAllowed(target,"warn"))return;
+  const reason=prompt("Reason for warning:");if(reason===null)return;
+  const accounts=csAccounts(),a=accounts[target];if(!a)return;
+  a.warnings=Array.isArray(a.warnings)?a.warnings:[];a.warnings.push({by:currentUser,reason:reason.slice(0,250),time:Date.now()});
+  a.moderationNotes=Array.isArray(a.moderationNotes)?a.moderationNotes:[];
+  csSaveAccounts(accounts);csLog("Warned player",target,reason.slice(0,250));renderAdminPanel();
+}
+function staffMute(target){
+  if(!staffActionAllowed(target,"mute"))return;
+  const accounts=csAccounts(),a=accounts[target];if(!a)return;
+  a.mutedUntil=Date.now()+60*60*1000;csSaveAccounts(accounts);
+  csLog("Muted chat for one hour",target,"");renderAdminPanel();
+}
+function staffKick(target){
+  if(!staffActionAllowed(target,"kick"))return;
+  const accounts=csAccounts(),a=accounts[target];if(!a)return;
+  a.kickedUntil=Date.now()+5*60*1000;csSaveAccounts(accounts);
+  csLog("Kicked player for five minutes",target,"");renderAdminPanel();
+}
+function staffBan(target,permanent){
+  const permission=permanent?"permanentban":"tempban";
+  if(!staffActionAllowed(target,permission))return;
+  const reason=prompt("Ban reason:");if(reason===null)return;
+  const accounts=csAccounts(),a=accounts[target];if(!a)return;
+  a.banned=true;a.banReason=reason.slice(0,250);a.banUntil=permanent?0:Date.now()+24*60*60*1000;
+  csSaveAccounts(accounts);csLog(permanent?"Permanently banned":"Banned for 24 hours",target,a.banReason);renderAdminPanel();
+}
+function sendAnnouncement(){
+  if(!csCan("announce"))return;
+  const input=document.getElementById("staffAnnouncement");if(!input)return;
+  const message=input.value.trim();if(!message)return;
+  const settings=csSettings();settings.announcements=Array.isArray(settings.announcements)?settings.announcements:[];
+  settings.announcements.push({by:currentUser,text:message.slice(0,300),time:Date.now()});
+  settings.announcements=settings.announcements.slice(-30);csSaveSettings(settings);
+  csLog("Sent announcement","All players",message.slice(0,150));input.value="";
+  renderChat();renderAdminPanel();alert("Announcement saved in this browser.");
+}
+function staffCard(username,account){
+  const wrap=document.createElement("div");wrap.className="adminItem";
+  const title=document.createElement("h3");title.textContent=username+" — "+csRoleName(username);
+  const info=document.createElement("p");
+  info.textContent="Bolts: "+formatNumber(account.state?.Bolts||0)+" | Clicks: "+formatNumber(account.state?.clicks||0)+" | "+(account.banned?"BANNED":"Active");
+  const warningInfo=document.createElement("p");warningInfo.textContent="Warnings: "+(account.warnings||[]).length;
+  wrap.append(title,info,warningInfo);
+  if(username!==currentUser&&csCanManage(username)){
     const actions=document.createElement("div");actions.className="adminActions";
-    const profile=document.createElement("button");profile.textContent="VIEW PROFILE";profile.onclick=()=>csViewProfile(username);
-    actions.appendChild(profile);
-    if(csCan("warn")&&csCanManage(username)){const b=document.createElement("button");b.textContent="WARN";b.onclick=()=>csWarn(username);actions.appendChild(b)}
-    if(csCan("mute")&&csCanManage(username)){const b=document.createElement("button");b.textContent=a.mutedUntil>Date.now()?"UNMUTE":"MUTE";b.onclick=()=>csToggleMute(username);actions.appendChild(b)}
-    if(csCan("kick")&&csCanManage(username)){const b=document.createElement("button");b.textContent="KICK";b.className="dangerButton";b.onclick=()=>csKick(username);actions.appendChild(b)}
-    if(csCan("tempban")&&csCanManage(username)){const b=document.createElement("button");b.textContent="TEMP BAN";b.className="dangerButton";b.onclick=()=>csTemporaryBan(username);actions.appendChild(b)}
-    if(csCan("permanentban")&&csCanManage(username)){const b=document.createElement("button");b.textContent=a.banned?"UNBAN":"PERMANENT BAN";b.className=a.banned?"goodButton":"dangerButton";b.onclick=()=>csPermanentBan(username);actions.appendChild(b)}
-    item.append(title,details,actions);results.appendChild(item);
-  });
-}
-window.csRefreshPlayers=function(){csPlayerSearch=document.getElementById("csPlayerSearch")?.value||"";csRenderPlayers()};
-window.csViewProfile=function(username){
-  const a=csAccounts()[username];if(!a)return;
-  const s=a.state||{};
-  uiInfo("PLAYER PROFILE","Username: "+username+"\nRank: "+csRoleName(username)+"\nStatus: "+(a.banned?"Banned":"Active")+"\nBolts: "+(s.Bolts||0)+"\nRebirths: "+(s.rebirths||0)+"\nClicks: "+(s.clicks||0)+"\nPets: "+((s.pets||[]).length)+"\nWarnings: "+(a.warnings||[]).length);
-  csLog("Viewed player profile",username,"Profile inspected");
-};
-function csPanelShell(container){
-  container.innerHTML=`
-    <div class="panel"><h2>🛡️ Staff Dashboard</h2><p>Welcome, ${csEscape(currentUser)}.</p><p><b>Your rank:</b> ${csEscape(csRoleName(currentUser))}</p><p class="muted">Your tools depend on your staff rank.</p></div>
-    <div class="panel"><h2>🔎 Player Directory</h2><input id="csPlayerSearch" placeholder="Search usernames..." style="width:95%;max-width:500px"><button onclick="csRefreshPlayers()">SEARCH</button><div id="csPlayerResults"></div></div>
-    <div class="panel"><h2>📢 Announcements</h2><textarea id="csAnnouncementText" maxlength="300" placeholder="Write an announcement..." style="width:100%;min-height:90px"></textarea><select id="csAnnouncementType"><option value="normal">Normal announcement</option><option value="update">Game update</option><option value="event">Event announcement</option><option value="warning">Important notice</option></select><button onclick="csSendAnnouncement()">SEND ANNOUNCEMENT</button></div>
-    <div class="panel"><h2>📋 Staff Activity Logs</h2><div id="csActivityLogs"></div></div>`;
-  const search=document.getElementById("csPlayerSearch");search.value=csPlayerSearch;search.addEventListener("input",()=>{csPlayerSearch=search.value;csRenderPlayers()});
-  csRenderPlayers();csRenderLogs();
-}
-function renderAdminPanel(){const c=document.getElementById("adminPlayerList");if(!c||!currentUser||!csCan("view"))return;csPanelShell(c)}
-function renderOwnerPanel(){
-  const c=document.getElementById("ownerPlayerList");if(!c||!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
-  csPanelShell(c);
-  const staff=document.createElement("div");staff.className="panel";staff.innerHTML='<h2>👑 Staff Management</h2><p>Manage staff ranks according to your permissions.</p><div id="csStaffList"></div>';
-  c.appendChild(staff);csRenderStaff();csRenderOwnerTools(c);
-}
-async function csWarn(username){
-  if(!csCan("warn")||!csCanManage(username)){showToast("You cannot warn this player.");return}
-  const reason=await uiPrompt("Enter the warning reason:");if(!reason||!reason.trim())return;
-  const a=csAccounts(),p=a[username];if(!p)return;
-  p.warnings=p.warnings||[];p.warnings.push({reason:reason.trim().slice(0,250),by:currentUser,time:Date.now()});
-  csSaveAccounts(a);csLog("Warning issued",username,reason);csRefreshAll();showToast("Warning recorded.");
-}
-function csToggleMute(username){
-  if(!csCan("mute")||!csCanManage(username)){showToast("You cannot mute this player.");return}
-  const a=csAccounts(),p=a[username];if(!p)return;
-  if(p.mutedUntil>Date.now()){p.mutedUntil=0;csLog("Player unmuted",username,"Mute removed")}
-  else{p.mutedUntil=Date.now()+10*60*1000;csLog("Player muted",username,"10 minute mute")}
-  csSaveAccounts(a);csRefreshAll();
-}
-function csKick(username){
-  if(!csCan("kick")||!csCanManage(username)){showToast("You cannot kick this player.");return}
-  const a=csAccounts(),p=a[username];if(!p)return;
-  p.kickedUntil=Date.now()+60*1000;csSaveAccounts(a);
-  csLog("Player kicked",username,"One minute login cooldown");csRefreshAll();
-  showToast(username+" has been kicked from the local game.");
-}
-async function csTemporaryBan(username){
-  if(!csCan("tempban")||!csCanManage(username)){showToast("You cannot temporarily ban this player.");return}
-  const raw=await uiPrompt("Ban duration in minutes (1–10080):","60");
-  if(raw===null)return;
-  const minutes=Number(raw);if(!Number.isFinite(minutes)||minutes<1||minutes>10080){showToast("Enter a number from 1 to 10080.");return}
-  const reason=await uiPrompt("Enter the ban reason:");if(reason===null)return;
-  const a=csAccounts(),p=a[username];if(!p)return;
-  p.banned=true;p.banUntil=Date.now()+minutes*60*1000;p.banReason=reason.trim().slice(0,250)||"No reason provided.";
-  csSaveAccounts(a);csLog("Temporary ban",username,minutes+" minutes: "+p.banReason);csRefreshAll();showToast(username+" was temporarily banned.");
-}
-async function csPermanentBan(username){
-  if(!csCan("permanentban")||!csCanManage(username)){showToast("You cannot manage this player's ban.");return}
-  const a=csAccounts(),p=a[username];if(!p)return;
-  if(p.banned){
-    if(!await uiConfirm("Unban "+username+"?"))return;
-    p.banned=false;p.banUntil=0;p.banReason="";
-    csSaveAccounts(a);csLog("Player unbanned",username,"Permanent ban removed");csRefreshAll();return;
+    if(csCan("warn")){const b=document.createElement("button");b.textContent="WARN";b.onclick=()=>staffWarn(username);actions.append(b)}
+    if(csCan("mute")){const b=document.createElement("button");b.textContent="MUTE CHAT (1 HR)";b.onclick=()=>staffMute(username);actions.append(b)}
+    if(csCan("kick")){const b=document.createElement("button");b.textContent="KICK (5 MIN)";b.onclick=()=>staffKick(username);actions.append(b)}
+    if(csCan("tempban")){const b=document.createElement("button");b.textContent="BAN (24 HR)";b.onclick=()=>staffBan(username,false);actions.append(b)}
+    if(csCan("permanentban")){const b=document.createElement("button");b.textContent="PERMANENT BAN";b.className="dangerButton";b.onclick=()=>staffBan(username,true);actions.append(b)}
+    if(account.banned&&(csIsOwner(currentUser)||csIsCoOwner(currentUser))){
+      const b=document.createElement("button");b.textContent="UNBAN";b.className="goodButton";b.onclick=()=>unbanPlayer(username);actions.append(b);
+    }
+    wrap.append(actions);
   }
-  const reason=await uiPrompt("Enter the permanent ban reason:");if(reason===null)return;
-  if(!await uiConfirm("Permanently ban "+username+"?"))return;
-  p.banned=true;p.banUntil=0;p.banReason=reason.trim().slice(0,250)||"No reason provided.";
-  csSaveAccounts(a);csLog("Permanent ban",username,p.banReason);csRefreshAll();showToast(username+" was permanently banned.");
+  return wrap;
 }
-function csRenderLogs(){
-  const c=document.getElementById("csActivityLogs");if(!c)return;
-  const logs=csLogs().slice().reverse();
-  c.innerHTML="";
-  if(!logs.length){c.textContent="No staff actions recorded yet.";return}
-  logs.slice(0,50).forEach(log=>{
-    const item=document.createElement("div");item.className="adminItem";
-    item.textContent=new Date(log.time).toLocaleString()+" — "+log.by+" — "+log.action+" — "+log.target+" — "+log.details;
-    c.appendChild(item);
-  });
-}
-function csRefreshAll(){csNormalize();updateRoleUI();renderAdminPanel();renderOwnerPanel()}
-function csSendAnnouncement(){
-  if(!csCan("announce")){showToast("Your rank cannot send announcements.");return}
-  const text=document.getElementById("csAnnouncementText")?.value.trim();if(!text){showToast("Write an announcement first.");return}
-  const type=document.getElementById("csAnnouncementType")?.value||"normal";
-  const settings=csSettings();settings.announcements=settings.announcements||[];
-  settings.announcements.push({by:currentUser,text:text.slice(0,300),type,time:Date.now()});
-  csSaveSettings(settings);csLog("Announcement sent","All players",type+": "+text);showToast("Announcement saved locally.");
-}
-function csRenderStaff(){
-  const c=document.getElementById("csStaffList");if(!c)return;c.innerHTML="";
+function renderAdminPanel(){
+  const c=document.getElementById("adminPlayerList");if(!c)return;c.innerHTML="";
+  if(!currentUser||!csIsStaff(currentUser)){c.textContent="Staff access required.";return}
+  const heading=document.createElement("h3");heading.textContent="Player Directory";c.append(heading);
+  const search=document.createElement("input");search.placeholder="Search players...";search.value=csPlayerSearch;
+  search.oninput=()=>{csPlayerSearch=search.value;const value=search.value.toLowerCase();Array.from(c.querySelectorAll(".adminItem")).forEach(card=>card.style.display=card.textContent.toLowerCase().includes(value)?"":"none")};
+  c.append(search);
   const accounts=csAccounts();
-  Object.keys(accounts).forEach(username=>{
+  Object.keys(accounts).sort().forEach(username=>{if(username.toLowerCase().includes(csPlayerSearch.toLowerCase()))c.append(staffCard(username,accounts[username]))});
+  if(csCan("announce")){
+    const h=document.createElement("h3");h.textContent="📢 Send Announcement";c.append(h);
+    const input=document.createElement("textarea");input.id="staffAnnouncement";input.maxLength=300;input.placeholder="Write an announcement (max 300 characters)";c.append(input);
+    const b=document.createElement("button");b.textContent="SEND ANNOUNCEMENT";b.onclick=sendAnnouncement;c.append(b);
+  }
+  const logs=csLogs();
+  if(csCan("view")){
+    const h=document.createElement("h3");h.textContent="Recent Staff Activity";c.append(h);
+    logs.slice(-20).reverse().forEach(log=>{const p=document.createElement("p");p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+": "+log.action+" ("+log.target+") "+log.details;c.append(p)});
+  }
+}
+function unbanPlayer(username){
+  if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
+  const accounts=csAccounts(),a=accounts[username];if(!a||!csCanManage(username))return;
+  a.banned=false;a.banUntil=0;a.banReason="";csSaveAccounts(accounts);
+  csLog("Unbanned player",username,"");renderAdminPanel();renderOwnerPanel();
+}
+function setStaffTier(username,tier){
+  tier=Number(tier);
+  if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
+  if(!Number.isInteger(tier)||tier<0||tier>10||!csCanManageStaff(username))return;
+  if(tier===10&&!csIsOwner(currentUser))return;
+  const accounts=csAccounts(),a=accounts[username];if(!a)return;
+  if(tier===10){a.role="Co-Owner";a.adminTier=10}
+  else if(tier>=1){a.role="Admin";a.adminTier=tier}
+  else{a.role="Player";a.adminTier=0}
+  csSaveAccounts(accounts);csLog("Changed staff tier",username,"New tier: "+tier);
+  updateRoleUI();renderAdminPanel();renderOwnerPanel();
+}
+function setMaintenance(enabled){
+  if(!currentUser||!csIsOwner(currentUser))return;
+  const settings=csSettings();settings.maintenance=!!enabled;csSaveSettings(settings);
+  csLog(enabled?"Enabled maintenance mode":"Disabled maintenance mode","Game","");
+  renderOwnerPanel();alert(enabled?"Maintenance mode enabled.":"Maintenance mode disabled.");
+}
+function setGameEvent(){
+  if(!currentUser||!csCan("events"))return;
+  const multiplier=Number(prompt("Enter event multiplier (for example 2 for 2x):","2"));
+  if(!Number.isFinite(multiplier)||multiplier<1||multiplier>10)return;
+  const minutes=Number(prompt("How many minutes should the event last?","30"));
+  if(!Number.isFinite(minutes)||minutes<1||minutes>1440)return;
+  const settings=csSettings();settings.multiplier=multiplier;settings.event="Staff event";settings.eventEnds=Date.now()+minutes*60*1000;
+  csSaveSettings(settings);csLog("Started game event","All players",multiplier+"x for "+minutes+" minutes");
+  alert("Event started. The multiplier applies to players using this browser.");renderOwnerPanel();
+}
+function renderOwnerPanel(){
+  const c=document.getElementById("ownerPlayerList");if(!c)return;c.innerHTML="";
+  if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser))){c.textContent="Owner access required.";return}
+  const title=document.createElement("h3");title.textContent="Staff and Game Controls";c.append(title);
+  const accounts=csAccounts();
+  Object.keys(accounts).sort().forEach(username=>{
     if(!csCanManageStaff(username))return;
     const a=accounts[username],item=document.createElement("div");item.className="adminItem";
-    const h=document.createElement("h3");h.textContent=username;
-    const p=document.createElement("p");p.textContent=csRoleName(username);
+    const p=document.createElement("p");p.textContent=username+" — "+csRoleName(username);
     const select=document.createElement("select");
-    for(let i=0;i<=10;i++){const op=document.createElement("option");op.value=i;op.textContent=i===0?"Player":"Tier "+i+" - "+CS_TIERS[i];select.appendChild(op)}
-    select.value=csTier(username);
-    const b=document.createElement("button");b.textContent="UPDATE RANK";b.onclick=()=>csChangeRank(username,Number(select.value));
-    item.append(h,p,select,b);c.appendChild(item);
+    const options=[["0","Player"],["1","Tier 1 - Trial Admin"],["2","Tier 2 - Junior Admin"],["3","Tier 3 - Moderator"],["4","Tier 4 - Senior Moderator"],["5","Tier 5 - Head Moderator"],["6","Tier 6 - Junior Administrator"],["7","Tier 7 - Senior Administrator"],["8","Tier 8 - Head Administrator"],["9","Tier 9 - Executive Admin"]];
+    if(csIsOwner(currentUser))options.push(["10","Tier 10 - Co-Owner"]);
+    options.forEach(([value,label])=>{const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt)});
+    select.value=String(Number(a.adminTier)||0);
+    const apply=document.createElement("button");apply.textContent="UPDATE ROLE";apply.onclick=()=>setStaffTier(username,select.value);
+    item.append(p,select,apply);
+    if(a.banned){const unban=document.createElement("button");unban.textContent="UNBAN";unban.className="goodButton";unban.onclick=()=>unbanPlayer(username);item.append(unban)}
+    c.append(item);
   });
+  const settings=csSettings(),maintenance=document.createElement("div");maintenance.className="adminItem";
+  const mh=document.createElement("h3");mh.textContent="Maintenance Mode";
+  const mp=document.createElement("p");mp.textContent=settings.maintenance?"Currently ON":"Currently OFF";
+  maintenance.append(mh,mp);
+  if(csIsOwner(currentUser)){
+    const toggle=document.createElement("button");toggle.textContent=settings.maintenance?"TURN OFF":"TURN ON";
+    toggle.onclick=()=>setMaintenance(!settings.maintenance);maintenance.append(toggle);
+  }
+  c.append(maintenance);
+  if(csCan("events")){
+    const event=document.createElement("div");event.className="adminItem";
+    const eh=document.createElement("h3");eh.textContent="Game Events";
+    const ep=document.createElement("p");ep.textContent=settings.eventEnds>Date.now()?(settings.event||"Event")+" — "+(settings.multiplier||1)+"x":"No active event";
+    const eb=document.createElement("button");eb.textContent="START MULTIPLIER EVENT";eb.onclick=setGameEvent;
+    event.append(eh,ep,eb);c.append(event);
+  }
+  if(csIsOwner(currentUser)){
+    const logs=csLogs(),lh=document.createElement("h3");lh.textContent="Complete Staff Action Log";c.append(lh);
+    logs.slice().reverse().forEach(log=>{const p=document.createElement("p");p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+" — "+log.action+" — "+log.target+" — "+log.details;c.append(p)});
+  }
 }
-function csChangeRank(username,tier){
-  if(!csCan("staff")||!csCanManageStaff(username)){showToast("You cannot change this player's rank.");return}
-  if(!Number.isInteger(tier)||tier<0||tier>10)return;
-  const a=csAccounts(),p=a[username];if(!p)return;
-  p.adminTier=tier;p.role=tier===0?"Player":tier===10?"Co-Owner":"Admin";
-  csSaveAccounts(a);csLog("Staff rank changed",username,"New tier: "+tier);csRefreshAll();
-  showToast(username+" is now "+csRoleName(username)+".");
-}
-function csRenderOwnerTools(container){
-  const settings=csSettings(),panel=document.createElement("div");panel.className="panel";
-  panel.innerHTML='<h2>⚙️ Owner Controls</h2><p>Manage game-wide settings.</p><button onclick="csStartEvent()">START 2X EVENT</button> <button onclick="csSetMultiplier()">SET MULTIPLIER</button> <button onclick="csToggleMaintenance()">TOGGLE MAINTENANCE</button>';
-  const status=document.createElement("p");status.textContent="Maintenance: "+(settings.maintenance?"ON":"OFF")+" | Multiplier: "+(settings.multiplier||1)+"x";
-  panel.appendChild(status);container.appendChild(panel);
-}
-async function csStartEvent(){
-  if(!csCan("events")){showToast("Your rank cannot manage events.");return}
-  const settings=csSettings();settings.multiplier=2;settings.event="2x Bolts Event";settings.eventEnds=Date.now()+10*60*1000;
-  csSaveSettings(settings);csLog("Event started","All players","2x Bolts for 10 minutes");showToast("2x event started for 10 minutes.");
-}
-async function csSetMultiplier(){
-  if(!csCan("owner")){showToast("Only the Owner can set this.");return}
-  const raw=await uiPrompt("Enter a multiplier from 1 to 10:","2");if(raw===null)return;
-  const value=Number(raw);if(!Number.isFinite(value)||value<1||value>10){showToast("Enter a number from 1 to 10.");return}
-  const settings=csSettings();settings.multiplier=value;csSaveSettings(settings);
-  csLog("Multiplier changed","All players",value+"x");csRefreshAll();showToast("Multiplier set to "+value+"x.");
-}
-async function csToggleMaintenance(){
-  if(!csCan("owner")){showToast("Only the Owner can change maintenance mode.");return}
-  const settings=csSettings();settings.maintenance=!settings.maintenance;csSaveSettings(settings);
-  csLog("Maintenance mode changed","All players",String(settings.maintenance));csRefreshAll();
-  showToast("Maintenance mode is now "+(settings.maintenance?"ON":"OFF")+".");
-}
-/* IN-GAME NOTIFICATIONS AND DIALOGS */
-function showToast(message){
-  let box=document.getElementById("csToast");
-  if(!box){box=document.createElement("div");box.id="csToast";box.style.cssText="position:fixed;right:18px;bottom:18px;z-index:20000;background:#30264c;color:white;padding:14px 20px;border:3px solid #ffdc52;border-radius:12px;max-width:90vw;box-shadow:4px 4px 0 #7652d6";document.body.appendChild(box)}
-  box.textContent=message;box.style.display="block";
-  clearTimeout(box.hideTimer);box.hideTimer=setTimeout(()=>box.style.display="none",3000);
-}
-function uiDialog(message,opts={}){
-  return new Promise(resolve=>{
-    const overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:25000;background:rgba(20,10,45,.75);display:flex;align-items:center;justify-content:center;padding:20px";
-    const panel=document.createElement("div");panel.style.cssText="background:white;color:#30264c;border:4px solid #30264c;border-radius:18px;padding:22px;width:420px;max-width:100%;box-shadow:7px 7px 0 #7652d6";
-    const title=document.createElement("h2");title.textContent=opts.title||"CLICKSTORM";panel.appendChild(title);
-    const text=document.createElement("p");text.textContent=message;panel.appendChild(text);
-    let field=null;
-    if(opts.input){field=document.createElement("input");field.type=opts.type||"text";field.value=opts.value||"";field.style.width="95%";panel.appendChild(field)}
-    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:18px";
-    const cancel=document.createElement("button");cancel.textContent="CANCEL";cancel.onclick=()=>finish(null);
-    const ok=document.createElement("button");ok.textContent=opts.input?"SUBMIT":"CONFIRM";
-    function finish(value){overlay.remove();resolve(value)}
-    cancel.onclick=()=>finish(null);ok.onclick=()=>finish(field?field.value:true);
-    actions.append(cancel,ok);panel.appendChild(actions);overlay.appendChild(panel);document.body.appendChild(overlay);
-    if(field){field.focus();field.addEventListener("keydown",e=>{if(e.key==="Enter")finish(field.value)})}
-  });
-}
-const uiConfirm=m=>uiDialog(m);
-const uiPrompt=(m,v="",type="text")=>uiDialog(m,{input:true,value:v,type});
-function uiInfo(title,message){return uiDialog(message,{title})}
-window.alert=showToast;
-function startGame(){
-  document.getElementById("loginScreen").style.display="none";
-  document.getElementById("game").style.display="block";
-  if(state.frenzyActive&&Date.now()>=state.frenzyEnd){state.frenzyActive=false;state.frenzyEnd=0}
-  updateRoleUI();updateAll();renderShop();renderEggs();renderPets();renderQuests();renderChat();
-  stopTimers();gameTimer=setInterval(gameTick,1000);saveTimer=setInterval(saveGame,5000);
-}
+window.addEventListener("beforeunload",()=>{if(currentUser)saveGame()});
 </script>
 </body>
 </html>
