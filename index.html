@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -79,6 +78,10 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
 .packRarity{display:inline-block;padding:7px 14px;border:2px solid #30264c;border-radius:20px;background:#ffdc52;font-weight:bold;margin:10px}
 .packIncome{font-weight:bold;margin:10px}
 .packCollect{width:100%;margin-top:15px;font-size:18px;background:#a7edb4}
+.packSectionTitle{background:#7652d6;color:white;padding:13px;border:3px solid #30264c;border-radius:12px;margin:25px 0 12px}
+.packLocked{background:#e6e0f3;border:2px dashed #7652d6;border-radius:14px;padding:15px;margin:10px 0}
+.packTag{display:inline-block;padding:5px 9px;border-radius:8px;background:#ffdc52;border:1px solid #30264c;font-size:12px;font-weight:bold;margin:3px}
+.transcendentTag{background:#d9c2ff}
 @keyframes packAppear{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
 @keyframes packShake{0%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.08)}100%{transform:rotate(-8deg) scale(1)}}
 @keyframes packBurst{0%{transform:scale(.5) rotate(-20deg)}60%{transform:scale(1.4) rotate(15deg)}100%{transform:scale(1) rotate(0)}}
@@ -144,7 +147,21 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
   <div class="panel"><h2>🔥 FRENZY</h2><p>Reach a streak of 100 clicks to unlock Frenzy!</p><p>Frenzy gives you a temporary 5x Bolts multiplier for 60 seconds.</p><button id="frenzyButton" class="frenzyButton" onclick="activateFrenzy()" disabled>🔒 FRENZY LOCKED</button><h3 id="frenzyTimer">60 seconds when activated</h3></div>
 </section>
 <section id="shop" class="page hidden"><div class="panel"><h2>⬆️ Upgrade Shop</h2><p>Spend Bolts to make every click more powerful.</p><div id="shopItems"></div></div></section>
-<section id="eggs" class="page hidden"><div class="panel"><h2>🎁 Pet Packs</h2><p>Open packs to find pets that earn Bolts automatically!</p><div id="eggItems"></div></div></section>
+<section id="eggs" class="page hidden">
+  <div class="panel">
+    <h2>🎁 Pet Packs</h2>
+    <p>Open packs to find pets that earn Bolts automatically!</p>
+    <p>There are 32 normal packs and 20 exclusive Ascension Packs.</p>
+    <div class="stat">
+      <b>🌌 Ascension Pack Unlock</b>
+      <p>Reach 100 QI Bolts to permanently unlock all 20 Ascension Packs!</p>
+      <p>Current Bolts: <b id="packBoltBalance">0</b></p>
+      <p id="ascensionStatus">🔒 Ascension Packs are locked.</p>
+      <div class="progressOuter"><div class="progressInner" id="ascensionProgress"></div></div>
+    </div>
+    <div id="eggItems"></div>
+  </div>
+</section>
 <section id="pets" class="page hidden"><div class="panel"><h2>🐾 Your Pets</h2><p>All your pets automatically earn Bolts every second. You do not need to equip them!</p><h3>Total Pet Income: <span id="petCpsDisplay">0</span> Bolts/sec</h3><div id="petItems"></div></div></section>
 <section id="battle" class="page hidden"><div class="panel"><h2>⚔️ Battle Arena</h2><p>Fight an opponent to earn Bolts.</p><h3>Your Power: <span id="battlePower">0</span></h3><button onclick="battle()">FIGHT!</button><p id="battleResult">Ready for battle?</p></div></section>
 <section id="rebirth" class="page hidden"><div class="panel"><h2>🔄 Rebirth</h2><p>Start over with a permanent multiplier bonus.</p><p>Rebirth cost: <b id="rebirthCost">100000</b> Bolts</p><p>Current rebirths: <b id="rebirthCount">0</b></p><button onclick="rebirth()">REBIRTH NOW</button><p id="rebirthMessage"></p></div></section>
@@ -187,866 +204,1329 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
   </div>
 </div>
 <script>
-"use strict";
-const STREAK_GOAL=100,FRENZY_DURATION=60,SAVE_VERSION=3;
-const ADMIN_USERNAME="ThunderCore26";
-const CHAT_STORAGE_KEY="clickstorm_chat_messages";
-const CHAT_MAX_MESSAGES=100;
-const CS_LOG_KEY="clickstorm_staff_logs";
-const CS_SETTINGS_KEY="clickstorm_staff_settings";
-const CS_TIERS={
-  1:"Trial Admin",2:"Junior Admin",3:"Moderator",4:"Senior Moderator",
-  5:"Head Moderator",6:"Junior Administrator",7:"Senior Administrator",
-  8:"Head Administrator",9:"Executive Admin",10:"Co-Owner"
+  "use strict";
+
+/* ==============================
+   CLICKSTORM GAME DATA
+============================== */
+
+const SAVE_VERSION = 3;
+const ADMIN_USERNAME = "ThunderCore26";
+const CHAT_STORAGE_KEY = "clickstorm_chat_messages";
+const CHAT_MAX_MESSAGES = 100;
+const STREAK_GOAL = 100;
+const FRENZY_DURATION = 60;
+const ASCENSION_REQUIREMENT = 1e20;
+
+const PET_INCOME = {
+  Common:1,
+  Uncommon:3,
+  Rare:8,
+  Epic:20,
+  Legendary:50,
+  Mystical:125,
+  Celestial:300,
+  Divine:600,
+  Transcendent:1000
 };
-const PET_INCOME={
-  Common:1,Uncommon:3,Rare:8,Epic:20,Legendary:50,
-  Mystical:125,Celestial:300,Divine:600,Transcendent:1000
-};
-let currentUser=null,gameTimer=null,saveTimer=null,streakResetTimer=null,state=defaultState();
-let audioContext=null,musicPlaying=false,musicTimer=null,musicStep=0;
-let csPlayerSearch="";
-let packOpening=false;
-function defaultState(){
-  return {Bolts:0,totalEarned:0,clicks:0,clickPower:1,cps:0,
-    upgrades:{},rebirths:0,pets:[],equippedPets:[],highestStreak:0,
-    questsClaimed:[],frenzyUnlocked:false,frenzyActive:false,
-    frenzyEnd:0,clickStreak:0,lastClick:0};
-}
-function getAccounts(){
-  try{return JSON.parse(localStorage.getItem("clickstorm_accounts")||"{}")}
-  catch(e){return {}}
-}
-function saveAccounts(accounts){localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts))}
-function isAdminUsername(username){return String(username).toLowerCase()===ADMIN_USERNAME.toLowerCase()}
-function normalizeAccountRoles(accounts){
-  Object.keys(accounts).forEach(username=>{
-    const a=accounts[username];
-    if(!a||typeof a!=="object")return;
-    if(isAdminUsername(username)){
-      a.role="Owner";a.adminTier=0;a.banned=false;
-      return;
-    }
-    let tier=Number(a.adminTier)||0;
-    if(a.role==="Co-Owner"||tier===10){a.role="Co-Owner";a.adminTier=10}
-    else if(a.role==="Admin"||tier>=1){
-      a.adminTier=Math.min(9,Math.max(1,tier||1));a.role="Admin";
-    }else{a.role="Player";a.adminTier=0}
-    if(typeof a.banned!=="boolean")a.banned=false;
-    if(!Array.isArray(a.warnings))a.warnings=[];
-    if(!Array.isArray(a.moderationNotes))a.moderationNotes=[];
+
+const upgrades = [
+  {name:"Stronger Finger",description:"+1 click power",amount:1,cost:25,type:"click"},
+  {name:"Power Glove",description:"+5 click power",amount:5,cost:250,type:"click"},
+  {name:"Click Robot",description:"+2 Bolts per second",amount:2,cost:150,type:"cps"},
+  {name:"Coin Factory",description:"+15 Bolts per second",amount:15,cost:1500,type:"cps"},
+  {name:"Storm Machine",description:"+100 Bolts per second",amount:100,cost:12000,type:"cps"}
+];
+
+/* ==============================
+   NORMAL PACKS
+============================== */
+
+const eggs = [
+  {
+    name:"Basic Pack",cost:500,icon:"🥚",
+    pets:[
+      {name:"Tiny Cat",icon:"🐱",rarity:"Common",chance:55,income:1},
+      {name:"Blue Dog",icon:"🐶",rarity:"Uncommon",chance:30,income:3},
+      {name:"Golden Fox",icon:"🦊",rarity:"Rare",chance:15,income:8}
+    ]
+  },
+  {
+    name:"Storm Pack",cost:5000,icon:"🌩️",
+    pets:[
+      {name:"Storm Bunny",icon:"🐰",rarity:"Uncommon",chance:50,income:3},
+      {name:"Thunder Wolf",icon:"🐺",rarity:"Rare",chance:35,income:8},
+      {name:"Lightning Dragon",icon:"🐉",rarity:"Legendary",chance:15,income:50}
+    ]
+  }
+];
+
+const normalPackNames = [
+  "Fire Pack","Ice Pack","Shadow Pack","Ocean Pack","Lava Pack",
+  "Crystal Pack","Forest Pack","Desert Pack","Galaxy Pack","Toxic Pack",
+  "Electric Pack","Moon Pack","Sun Pack","Rainbow Pack","Frostbite Pack",
+  "Volcano Pack","Phantom Pack","Magic Pack","Meteor Pack","Jungle Pack",
+  "Neon Pack","Cyber Pack","Ancient Pack","Spirit Pack","Royal Pack",
+  "Mythic Pack","Divine Pack","Celestial Pack","Infinity Pack","Ultimate Pack"
+];
+
+const normalPackThemes = [
+  {icons:["🦊","🔥","🐲"],pets:["Ember Fox","Flame Dragon","Inferno Beast"]},
+  {icons:["🐧","❄️","🐻"],pets:["Snow Penguin","Frost Spirit","Glacier Bear"]},
+  {icons:["🐈‍⬛","👻","🦇"],pets:["Dark Cat","Shadow Ghost","Night Bat"]},
+  {icons:["🐬","🦈","🐙"],pets:["Ocean Dolphin","Reef Shark","Abyss Octopus"]},
+  {icons:["🦎","🌋","🐉"],pets:["Lava Lizard","Magma Monster","Volcanic Dragon"]},
+  {icons:["💎","🦋","🦄"],pets:["Crystal Bug","Gem Butterfly","Diamond Unicorn"]},
+  {icons:["🦌","🐿️","🌳"],pets:["Forest Deer","Woodland Squirrel","Ancient Tree"]},
+  {icons:["🐪","🦂","🦅"],pets:["Desert Camel","Sand Scorpion","Dune Eagle"]},
+  {icons:["⭐","🌌","🪐"],pets:["Star Puppy","Galaxy Guardian","Cosmic Beast"]},
+  {icons:["🐸","🧪","🦠"],pets:["Toxic Frog","Slime Creature","Mutation Beast"]},
+  {icons:["⚡","🐆","🐉"],pets:["Spark Cat","Volt Panther","Thunder Serpent"]},
+  {icons:["🌙","🦉","🌠"],pets:["Moon Owl","Lunar Spirit","Night Comet"]},
+  {icons:["☀️","🦁","🔥"],pets:["Sun Cub","Solar Lion","Solar Phoenix"]},
+  {icons:["🌈","🦄","🦚"],pets:["Rainbow Slime","Prism Unicorn","Color Peacock"]},
+  {icons:["🐻‍❄️","🧊","🐺"],pets:["Polar Cub","Ice Golem","Blizzard Wolf"]},
+  {icons:["🌋","🦖","🔥"],pets:["Ash Dinosaur","Lava Titan","Eruption Dragon"]},
+  {icons:["👻","🕯️","💀"],pets:["Little Phantom","Haunted Spirit","Ghost King"]},
+  {icons:["🪄","🐇","🧙"],pets:["Magic Rabbit","Spell Fox","Wizard Dragon"]},
+  {icons:["☄️","🪨","🚀"],pets:["Comet Mouse","Meteor Golem","Space Dragon"]},
+  {icons:["🐒","🐍","🦜"],pets:["Jungle Monkey","Vine Snake","Emerald Parrot"]},
+  {icons:["💡","🤖","🐱"],pets:["Neon Bug","Glow Robot","Laser Cat"]},
+  {icons:["🤖","🦾","⚙️"],pets:["Mini Bot","Cyber Wolf","Mecha Dragon"]},
+  {icons:["🏺","🗿","🐍"],pets:["Ancient Beetle","Stone Guardian","Temple Serpent"]},
+  {icons:["🧚","🦋","🦌"],pets:["Tiny Fairy","Spirit Butterfly","Forest Spirit"]},
+  {icons:["👑","🦁","🦚"],pets:["Royal Kitten","King Lion","Royal Phoenix"]},
+  {icons:["🐲","🦄","🐉"],pets:["Mythic Cub","Legend Unicorn","Myth Dragon"]},
+  {icons:["😇","🕊️","✨"],pets:["Little Angel","Holy Dove","Divine Guardian"]},
+  {icons:["🌟","🪽","🌌"],pets:["Starling","Celestial Fox","Heavenly Dragon"]},
+  {icons:["🌠","🪐","👑"],pets:["Infinity Sprite","Eternal Guardian","Universe King"]},
+  {icons:["⚡","🐉","🌌"],pets:["Ultimate Spark","Storm Emperor","World Destroyer"]}
+];
+
+function makeNormalPacks(){
+  normalPackNames.forEach((name,index)=>{
+    const theme=normalPackThemes[index];
+    const tier=index+1;
+    const rarities=[
+      tier<5?"Uncommon":tier<10?"Rare":tier<15?"Epic":tier<20?"Legendary":tier<25?"Mystical":tier<28?"Celestial":"Divine",
+      tier<4?"Rare":tier<9?"Epic":tier<14?"Legendary":tier<19?"Mystical":tier<25?"Celestial":"Divine",
+      tier<3?"Epic":tier<8?"Legendary":tier<13?"Mystical":tier<19?"Celestial":"Divine"
+    ];
+    const baseIncome=10*Math.pow(5,tier-1);
+    const prices=10000*Math.pow(3,index);
+
+    eggs.push({
+      name,
+      cost:prices,
+      icon:theme.icons[0],
+      pets:[
+        {name:theme.pets[0],icon:theme.icons[0],rarity:rarities[0],chance:60,income:baseIncome},
+        {name:theme.pets[1],icon:theme.icons[1],rarity:rarities[1],chance:30,income:baseIncome*5},
+        {name:theme.pets[2],icon:theme.icons[2],rarity:rarities[2],chance:10,income:baseIncome*25}
+      ]
+    });
   });
-  return accounts;
 }
-function getPlayerRole(username){return normalizeAccountRoles(getAccounts())[username]?.role||"Player"}
-function csAccounts(){return normalizeAccountRoles(getAccounts())}
-function csSaveAccounts(a){saveAccounts(a)}
-function csRole(username){return csAccounts()[username]?.role||"Player"}
-function csTier(username){return Number(csAccounts()[username]?.adminTier)||0}
-function csIsOwner(username){return isAdminUsername(username)||csRole(username)==="Owner"}
-function csIsCoOwner(username){return csRole(username)==="Co-Owner"}
-function csIsStaff(username){return csIsOwner(username)||csIsCoOwner(username)||csTier(username)>=1}
-function csLevel(username){if(csIsOwner(username))return 99;if(csIsCoOwner(username))return 10;return csTier(username)}
-function csRoleName(username){
-  if(csIsOwner(username))return "Owner";
-  if(csIsCoOwner(username))return "Tier 10 - Co-Owner";
-  const t=csTier(username);
-  return t>0?"Tier "+t+" - "+CS_TIERS[t]:"Player";
+makeNormalPacks();
+
+/* ==============================
+   ASCENSION PACKS
+============================== */
+
+const ascensionPackNames = [
+  "Ascension I","Ascension II","Ascension III","Ascension IV",
+  "Ascension V","Ascension VI","Ascension VII","Ascension VIII",
+  "Ascension IX","Ascension X","Ascension XI","Ascension XII",
+  "Ascension XIII","Ascension XIV","Ascension XV","Ascension XVI",
+  "Ascension XVII","Ascension XVIII","Ascension XIX","Ascension XX"
+];
+
+const ascensionPetNames = [
+  ["Eternal Thunder","Infinity Titan","Omega Storm"],
+  ["Void Emperor","Cosmic Overlord","Galaxy Destroyer"],
+  ["Celestial Monarch","Starfall Dragon","Nebula King"],
+  ["Reality Keeper","Dimension Beast","Universe Guardian"],
+  ["Quantum Phoenix","Infinite Serpent","Time Lord"],
+  ["Astral Colossus","Solar Overlord","Eclipse Dragon"],
+  ["Supernova King","Cosmic Reaper","Starlight Titan"],
+  ["Eternal Phoenix","Void Guardian","Infinity Dragon"],
+  ["Multiverse Beast","Omni Guardian","Absolute Titan"],
+  ["Hypernova Dragon","Quantum Emperor","Eternal Monarch"],
+  ["Reality Breaker","Cosmic Creator","Infinite Overlord"],
+  ["Dimension King","Astral Emperor","Omega Phoenix"],
+  ["Universal Dragon","Timeless Guardian","Void Monarch"],
+  ["Infinity Reaper","Celestial Titan","Supernova Emperor"],
+  ["Eternal Creator","Omniverse Beast","Absolute Dragon"],
+  ["Quantum Monarch","Reality Titan","Infinity Phoenix"],
+  ["Beyond Guardian","Ultimate Emperor","Cosmic Infinity"],
+  ["Omni Dragon","Eternal Overlord","Universe Titan"],
+  ["Final Ascendant","Infinite Creator","Beyond Reality"],
+  ["CLICKSTORM God","Storm Eternal","The Final One"]
+];
+
+const ascensionPacks = ascensionPackNames.map((name,index)=>{
+  const tier=index+1;
+  const income=1000*Math.pow(10,index);
+  return {
+    name,
+    cost:ASCENSION_REQUIREMENT*Math.pow(2,index),
+    icon:"🌌",
+    ascension:true,
+    pets:[
+      {name:ascensionPetNames[index][0],icon:"🌠",rarity:"Transcendent",chance:60,income:income},
+      {name:ascensionPetNames[index][1],icon:"👑",rarity:"Transcendent",chance:30,income:income*5},
+      {name:ascensionPetNames[index][2],icon:"🐉",rarity:"Transcendent",chance:10,income:income*25}
+    ]
+  };
+});
+
+/* ==============================
+   PLAYER STATE AND SAVING
+============================== */
+
+let currentUser="";
+let state=null;
+let openingPack=false;
+let streakDecayTimer=null;
+let musicOn=false;
+let musicContext=null;
+let chatMessages=[];
+
+function defaultState(){
+  return {
+    Bolts:0,
+    totalEarned:0,
+    clicks:0,
+    clickPower:1,
+    cps:0,
+    upgrades:{},
+    rebirths:0,
+    pets:[],
+    equippedPets:[],
+    highestStreak:0,
+    questsClaimed:[],
+    frenzyUnlocked:false,
+    frenzyActive:false,
+    frenzyEnd:0,
+    clickStreak:0,
+    lastClick:0,
+    ascensionUnlocked:false,
+    SAVE_VERSION
+  };
 }
-function csCan(permission){
-  if(!currentUser)return false;
-  const level=csLevel(currentUser);
-  const required={view:1,announce:1,warn:1,mute:3,kick:4,tempban:99,manageJunior:6,permanentban:99,events:8,staff:9,owner:99};
-  return level>=(required[permission]||999);
-}
-function csCanManage(target){
-  if(!currentUser||!target||target===currentUser)return false;
-  if(csIsOwner(currentUser))return !csIsOwner(target);
-  if(csIsCoOwner(currentUser))return !csIsOwner(target)&&!csIsCoOwner(target);
-  const mine=csLevel(currentUser),theirs=csLevel(target);
-  if(theirs===0)return mine>=1;
-  return mine>=6&&theirs<mine&&!csIsOwner(target)&&!csIsCoOwner(target);
-}
-function csCanManageStaff(target){
-  if(!currentUser||!target||target===currentUser)return false;
-  if(csIsOwner(currentUser))return !csIsOwner(target);
-  if(csIsCoOwner(currentUser))return !csIsOwner(target)&&!csIsCoOwner(target);
-  return csCan("manageJunior")&&csLevel(target)>0&&csLevel(target)<csLevel(currentUser);
-}
-function csNormalize(){
-  const a=normalizeAccountRoles(getAccounts());
-  saveAccounts(a);
-  return a;
-}
-function loginMessage(message){document.getElementById("loginMessage").textContent=message}
-function login(){
-  const username=document.getElementById("usernameInput").value.trim();
-  const password=document.getElementById("passwordInput").value;
-  if(!username||!password){loginMessage("Enter a username and password.");return}
-  const accounts=csNormalize(),a=accounts[username];
-  if(!a||a.password!==password){loginMessage("Incorrect username or password.");return}
-  if(a.banned&&a.banUntil&&Date.now()>=a.banUntil){
-    a.banned=false;a.banUntil=0;a.banReason="";saveAccounts(accounts);
+
+function getAccounts(){
+  try{
+    return JSON.parse(localStorage.getItem("clickstorm_accounts")||"{}");
+  }catch(error){
+    return {};
   }
-  if(a.banned){loginMessage("This account is banned. Reason: "+(a.banReason||"Not provided"));return}
-  if(a.kickedUntil>Date.now()){loginMessage("You were kicked. Try again later.");return}
-  if(csSettings().maintenance&&!isAdminUsername(username)){
-    loginMessage("CLICKSTORM is currently in maintenance mode.");return;
-  }
-  currentUser=username;state=loadPlayerSave(a.state);startGame();saveGame();
 }
-function createAccount(){
-  const username=document.getElementById("usernameInput").value.trim();
-  const password=document.getElementById("passwordInput").value;
-  if(username.length<3||password.length<4){loginMessage("Username needs 3 characters and password needs 4.");return}
-  if(csSettings().maintenance&&!isAdminUsername(username)){loginMessage("New accounts are temporarily disabled during maintenance.");return}
-  const accounts=csNormalize();
-  if(Object.keys(accounts).some(n=>n.toLowerCase()===username.toLowerCase())){
-    loginMessage("That username already exists.");return;
-  }
-  accounts[username]={password,state:defaultState(),saveVersion:SAVE_VERSION,
-    role:isAdminUsername(username)?"Owner":"Player",adminTier:0,banned:false,warnings:[],moderationNotes:[]};
-  saveAccounts(accounts);currentUser=username;state=defaultState();startGame();saveGame();
+
+function saveAccounts(accounts){
+  localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
 }
-function loadPlayerSave(saved){
-  const s=Object.assign(defaultState(),saved||{});
-  if(saved&&saved.Bolts===undefined&&saved.coins!==undefined)s.Bolts=s.coins;
-  s.Bolts=Number(s.Bolts)||0;s.totalEarned=Number(s.totalEarned)||0;
-  s.clicks=Number(s.clicks)||0;s.clickPower=Number(s.clickPower)||1;
-  s.cps=Number(s.cps)||0;s.rebirths=Number(s.rebirths)||0;
-  s.upgrades=s.upgrades||{};s.pets=Array.isArray(s.pets)?s.pets:[];
+
+function saveGame(){
+  if(!currentUser||!state)return;
+  const accounts=getAccounts();
+  if(!accounts[currentUser])return;
+  accounts[currentUser].save=state;
+  saveAccounts(accounts);
+}
+
+function loadPlayerSave(username){
+  const accounts=getAccounts();
+  const account=accounts[username];
+  let s=account&&account.save?account.save:defaultState();
+
+  if(s.coins!==undefined&&s.Bolts===undefined){
+    s.Bolts=s.coins;
+  }
+
+  const fresh=defaultState();
+  s={...fresh,...s};
+  s.upgrades=s.upgrades||{};
+  s.pets=Array.isArray(s.pets)?s.pets:[];
   s.equippedPets=Array.isArray(s.equippedPets)?s.equippedPets:[];
   s.questsClaimed=Array.isArray(s.questsClaimed)?s.questsClaimed:[];
-  return s;
-}
-function startGame(){
-  document.getElementById("loginScreen").style.display="none";
-  document.getElementById("game").style.display="block";
-  if(state.frenzyActive&&Date.now()>=state.frenzyEnd){state.frenzyActive=false;state.frenzyEnd=0}
-  updateRoleUI();updateAll();renderShop();renderEggs();renderPets();renderQuests();renderChat();
-  stopTimers();
-  if(state.clickStreak>0&&!state.frenzyActive)scheduleStreakDecay();
-  gameTimer=setInterval(gameTick,1000);
-  saveTimer=setInterval(saveGame,5000);
-}
-function stopTimers(){
-  if(gameTimer)clearInterval(gameTimer);
-  if(saveTimer)clearInterval(saveTimer);
-  gameTimer=saveTimer=null;
-  if(streakResetTimer)clearTimeout(streakResetTimer);
-  streakResetTimer=null;
-}
-function logout(){saveGame();stopTimers();stopMusic();currentUser=null;location.reload()}
-function saveGame(){
-  if(!currentUser)return;
-  try{
-    const a=getAccounts();if(!a[currentUser])return;
-    a[currentUser]={...a[currentUser],saveVersion:SAVE_VERSION,state:state};
-    saveAccounts(a);localStorage.setItem("clickstorm_last_save",Date.now());
-  }catch(e){console.error("Save failed",e)}
-}
-function getPetCps(){return state.pets.reduce((sum,p)=>sum+(PET_INCOME[p.rarity]||1),0)}
-function csSettings(){
-  try{return JSON.parse(localStorage.getItem(CS_SETTINGS_KEY)||"{}")}catch(e){return {}}
-}
-function csSaveSettings(s){localStorage.setItem(CS_SETTINGS_KEY,JSON.stringify(s))}
-function csLogs(){
-  try{return JSON.parse(localStorage.getItem(CS_LOG_KEY)||"[]")}catch(e){return []}
-}
-function csLog(action,target,details){
-  const logs=csLogs();
-  logs.push({by:currentUser||"System",action,target:target||"-",details:details||"",time:Date.now()});
-  localStorage.setItem(CS_LOG_KEY,JSON.stringify(logs.slice(-300)));
+  s.ascensionUnlocked=!!s.ascensionUnlocked||Number(s.Bolts)>=ASCENSION_REQUIREMENT;
+  s.SAVE_VERSION=SAVE_VERSION;
+
+  state=s;
+  saveGame();
 }
 
-/* UPDATED STAFF NAVIGATION:
-   ThunderCore26 gets one combined Admin & Owner button.
-   Co-Owners keep their separate Owner Panel. */
-function updateRoleUI(){
-  if(!currentUser)return;
-  csNormalize();
-  document.getElementById("sideRole").textContent=csRoleName(currentUser);
-
-  const adminButton=document.getElementById("navAdmin");
-  const ownerButton=document.getElementById("navOwner");
-  const mainOwner=csIsOwner(currentUser);
-  const coOwner=csIsCoOwner(currentUser);
-
-  adminButton.textContent=mainOwner?"👑 Admin & Owner Panel":"🛡️ Admin Panel";
-  adminButton.classList.toggle("hidden",!csIsStaff(currentUser));
-  ownerButton.classList.toggle("hidden",mainOwner||!coOwner);
-
-  const adminTitle=document.getElementById("adminPanelTitle");
-  if(adminTitle)adminTitle.textContent=mainOwner?"👑 Admin & Owner Panel":"🛡️ Admin Panel";
-
-  renderAdminPanel();
-  renderOwnerPanel();
+function formatBolts(number){
+  number=Number(number)||0;
+  if(number>=1e21)return (number/1e21).toFixed(2)+" SX";
+  if(number>=1e18)return (number/1e18).toFixed(2)+" QI";
+  if(number>=1e15)return (number/1e15).toFixed(2)+" Qa";
+  if(number>=1e12)return (number/1e12).toFixed(2)+" T";
+  if(number>=1e9)return (number/1e9).toFixed(2)+" B";
+  if(number>=1e6)return (number/1e6).toFixed(2)+" M";
+  if(number>=1e3)return (number/1e3).toFixed(2)+" K";
+  return Math.floor(number).toLocaleString();
 }
-const upgrades=[
-  {id:"finger",name:"Stronger Finger",description:"+1 click power",base:25,type:"click",amount:1},
-  {id:"glove",name:"Power Glove",description:"+5 click power",base:250,type:"click",amount:5},
-  {id:"robot",name:"Click Robot",description:"+2 Bolts per second",base:150,type:"cps",amount:2},
-  {id:"factory",name:"Coin Factory",description:"+15 Bolts per second",base:1500,type:"cps",amount:15},
-  {id:"machine",name:"Storm Machine",description:"+100 Bolts per second",base:12000,type:"cps",amount:100}
-];
-const eggs=[
-  {name:"Basic Pack",cost:500,pets:[
-    {name:"Tiny Cat",mult:1.2,rarity:"Common",chance:55},
-    {name:"Blue Dog",mult:1.5,rarity:"Uncommon",chance:30},
-    {name:"Golden Fox",mult:2,rarity:"Rare",chance:15}]},
-  {name:"Storm Pack",cost:5000,pets:[
-    {name:"Storm Bunny",mult:2,rarity:"Uncommon",chance:50},
-    {name:"Thunder Wolf",mult:3,rarity:"Rare",chance:35},
-    {name:"Lightning Dragon",mult:5,rarity:"Legendary",chance:15}]}
-];
-function totalMultiplier(){
-  let m=1+state.rebirths*.5;
-  if(state.frenzyActive)m*=5;
-  const settings=csSettings();
-  if(settings.eventEnds&&Date.now()>=settings.eventEnds){
-    settings.event="";settings.eventEnds=0;settings.multiplier=1;csSaveSettings(settings);
+
+function checkAscensionUnlock(){
+  if(!state||state.ascensionUnlocked)return false;
+  if(Number(state.Bolts)>=ASCENSION_REQUIREMENT){
+    state.ascensionUnlocked=true;
+    saveGame();
+    return true;
   }
-  return m*(Number(settings.multiplier)||1);
+  return false;
 }
+
+function getPetCps(){
+  if(!state)return 0;
+  return state.pets.reduce((total,pet)=>{
+    return total+(Number(pet.income)||PET_INCOME[pet.rarity]||1);
+  },0);
+}
+
+function getTotalCps(){
+  return (Number(state.cps)||0)+getPetCps();
+}
+
+function getClickPower(){
+  return (Number(state.clickPower)||1)*Math.pow(2,state.rebirths||0);
+}
+
 function earn(amount){
-  const gained=Math.floor(amount*totalMultiplier());
-  state.Bolts+=gained;state.totalEarned+=gained;return gained;
-}
-function scheduleStreakDecay(){
-  if(streakResetTimer)clearTimeout(streakResetTimer);
-  streakResetTimer=null;
-  if(!currentUser||state.frenzyActive||state.clickStreak<=0)return;
-  streakResetTimer=setTimeout(()=>{
-    streakResetTimer=null;
-    if(!currentUser||state.frenzyActive)return;
-    const idleTime=Date.now()-Number(state.lastClick||0);
-    if(idleTime<2500){scheduleStreakDecay();return}
-    const decayPeriods=Math.max(1,Math.floor(idleTime/2500));
-    state.clickStreak=Math.max(0,state.clickStreak-(decayPeriods*5));
-    state.lastClick=Date.now();
-    updateAll();saveGame();
-    if(state.clickStreak>0)scheduleStreakDecay();
-  },2500);
-}
-function clickBOLTS(){
-  state.lastClick=Date.now();
-  state.clickStreak++;
-  state.clicks++;
-  state.highestStreak=Math.max(state.highestStreak,state.clickStreak);
-  const gained=earn(state.clickPower);
-  if(state.clickStreak>=STREAK_GOAL&&!state.frenzyActive)state.frenzyUnlocked=true;
-  scheduleStreakDecay();
-  playBOLTSSound();animateBolts(gained);updateAll();
-}
-function animateBolts(gained){
-  const bolt=document.getElementById("BOLTS");
-  bolt.classList.remove("clicked");void bolt.offsetWidth;bolt.classList.add("clicked");
-  const popup=document.createElement("div");popup.className="coinPopup";
-  popup.textContent="+"+gained.toLocaleString();
-  const r=bolt.getBoundingClientRect();
-  popup.style.left=(r.left+r.width/2-15)+"px";popup.style.top=r.top+"px";
-  document.body.appendChild(popup);setTimeout(()=>popup.remove(),700);
-}
-function activateFrenzy(){
-  if(!state.frenzyUnlocked||state.frenzyActive)return;
-  state.frenzyUnlocked=false;state.frenzyActive=true;
-  state.frenzyEnd=Date.now()+FRENZY_DURATION*1000;state.clickStreak=0;state.lastClick=0;
-  if(streakResetTimer)clearTimeout(streakResetTimer);
-  streakResetTimer=null;
-  updateAll();saveGame();
-}
-function endFrenzy(){state.frenzyActive=false;state.frenzyUnlocked=false;state.frenzyEnd=0;state.clickStreak=0;state.lastClick=0;updateAll()}
-function gameTick(){
-  if(!currentUser)return;
-  const cps=state.cps+getPetCps();
-  if(cps>0)earn(cps);
-  if(state.frenzyActive&&Date.now()>=state.frenzyEnd)endFrenzy();
+  if(!state)return;
+  amount=Number(amount)||0;
+  if(state.frenzyActive&&Date.now()<state.frenzyEnd){
+    amount*=5;
+  }else if(state.frenzyActive){
+    state.frenzyActive=false;
+  }
+  state.Bolts+=amount;
+  state.totalEarned+=amount;
+  checkAscensionUnlock();
   updateAll();
 }
-function getUpgradeCost(u){return Math.floor(u.base*Math.pow(1.65,state.upgrades[u.id]||0))}
-function buyUpgrade(id){
-  const u=upgrades.find(x=>x.id===id);if(!u)return;
-  const cost=getUpgradeCost(u);if(state.Bolts<cost)return;
-  state.Bolts-=cost;state.upgrades[id]=(state.upgrades[id]||0)+1;
-  if(u.type==="click")state.clickPower+=u.amount;else state.cps+=u.amount;
-  renderShop();updateAll();saveGame();
-}
-function renderShop(){
-  const c=document.getElementById("shopItems");if(!c)return;c.innerHTML="";
-  upgrades.forEach(u=>{
-    const level=state.upgrades[u.id]||0,cost=getUpgradeCost(u);
-    const item=document.createElement("div");item.className="item";
-    const h=document.createElement("h3");h.textContent=u.name;
-    const p=document.createElement("p");p.textContent=u.description;
-    const l=document.createElement("p");l.textContent="Level: "+level;
-    const b=document.createElement("button");b.textContent="BUY — "+cost.toLocaleString()+" Bolts";
-    b.disabled=state.Bolts<cost;b.onclick=()=>buyUpgrade(u.id);
-    item.append(h,p,l,b);c.appendChild(item);
+
+/* ==============================
+   PACK DISPLAY
+============================== */
+
+function renderEggs(){
+  const container=document.getElementById("eggItems");
+  if(!container||!state)return;
+
+  const balance=document.getElementById("packBoltBalance");
+  const status=document.getElementById("ascensionStatus");
+  const progress=document.getElementById("ascensionProgress");
+
+  if(balance)balance.textContent=formatBolts(state.Bolts);
+
+  const unlocked=!!state.ascensionUnlocked;
+  if(status){
+    status.textContent=unlocked
+      ?"🔓 Ascension Packs permanently unlocked!"
+      :"🔒 Reach 100 QI Bolts to permanently unlock all Ascension Packs.";
+  }
+  if(progress){
+    progress.style.width=Math.min(100,(state.Bolts/ASCENSION_REQUIREMENT)*100)+"%";
+  }
+
+  let html='<h2 class="packSectionTitle">🥚 Normal Packs</h2>';
+  html+='<div class="grid">';
+
+  eggs.forEach((pack,index)=>{
+    const affordable=state.Bolts>=pack.cost;
+    const pets=pack.pets.map(p=>
+      `${p.icon} ${p.name} (${p.chance}%)`
+    ).join("<br>");
+
+    html+=`
+      <div class="item">
+        <h3>${pack.icon} ${pack.name}</h3>
+        <p><b>Cost:</b> ${formatBolts(pack.cost)} Bolts</p>
+        <p>${pets}</p>
+        <button onclick="openEgg(${index})" ${!affordable||openingPack?"disabled":""}>
+          OPEN PACK
+        </button>
+      </div>`;
   });
+
+  html+='</div>';
+  html+='<h2 class="packSectionTitle">🌌 Ascension Packs</h2>';
+
+  if(!unlocked){
+    html+=`
+      <div class="packLocked">
+        <h3>🔒 Ascension Packs Locked</h3>
+        <p>Reach 100 QI Bolts to permanently unlock all 20 Ascension Packs.</p>
+        <p>Progress: ${formatBolts(state.Bolts)} / 100 QI</p>
+      </div>`;
+  }
+
+  html+='<div class="grid">';
+
+  ascensionPacks.forEach((pack,index)=>{
+    const affordable=unlocked&&state.Bolts>=pack.cost;
+    const pets=pack.pets.map(p=>
+      `${p.icon} ${p.name} (${p.chance}%)`
+    ).join("<br>");
+
+    html+=`
+      <div class="item">
+        <span class="packTag transcendentTag">TRANSCENDENT</span>
+        <h3>🌌 ${pack.name}</h3>
+        <p><b>Cost:</b> ${formatBolts(pack.cost)} Bolts</p>
+        <p>${pets}</p>
+        <button onclick="openAscensionPack(${index})" ${!affordable||openingPack?"disabled":""}>
+          ${unlocked?"OPEN ASCENSION PACK":"🔒 LOCKED"}
+        </button>
+      </div>`;
+  });
+
+  html+='</div>';
+  container.innerHTML=html;
 }
-function closePackAnimation(){
-  const overlay=document.getElementById("packOverlay");
-  overlay.classList.remove("show");
-  packOpening=false;
-  renderEggs();renderPets();updateAll();saveGame();
-}
-function openEgg(index){
-  const egg=eggs[index];
-  if(!egg||state.Bolts<egg.cost||packOpening)return;
-  packOpening=true;state.Bolts-=egg.cost;
+
+/* ==============================
+   OPENING PACKS
+============================== */
+
+function choosePackPet(pack){
   const roll=Math.random()*100;
-  let total=0,chosen=egg.pets[0];
-  for(const p of egg.pets){total+=p.chance;if(roll<=total){chosen=p;break}}
-  const pet={name:chosen.name,mult:chosen.mult,rarity:chosen.rarity};
+  let total=0;
+  for(const pet of pack.pets){
+    total+=pet.chance;
+    if(roll<=total)return pet;
+  }
+  return pack.pets[pack.pets.length-1];
+}
+
+function openEgg(index){
+  if(!state||openingPack)return;
+  const pack=eggs[index];
+  if(!pack)return;
+  if(state.Bolts<pack.cost)return;
+  openPack(pack);
+}
+
+function openAscensionPack(index){
+  if(!state||openingPack||!state.ascensionUnlocked)return;
+  const pack=ascensionPacks[index];
+  if(!pack||state.Bolts<pack.cost)return;
+  openPack(pack);
+}
+
+function openPack(pack){
+  if(openingPack||state.Bolts<pack.cost)return;
+
+  openingPack=true;
+  state.Bolts-=pack.cost;
+
+  const chosen=choosePackPet(pack);
+  const pet={
+    name:chosen.name,
+    icon:chosen.icon,
+    rarity:chosen.rarity,
+    income:Number(chosen.income)||PET_INCOME[chosen.rarity]||1,
+    mult:1,
+    obtainedAt:Date.now()
+  };
+
   state.pets.push(pet);
+  saveGame();
+  updateAll();
+
   const overlay=document.getElementById("packOverlay");
   const box=document.getElementById("packAnimationBox");
   const icon=document.getElementById("packIcon");
   const reveal=document.getElementById("packReveal");
   const collect=document.getElementById("packCollectButton");
-  document.getElementById("packTitle").textContent="OPENING "+egg.name.toUpperCase()+"!";
-  icon.textContent="🎁";icon.className="packIcon shaking";
-  reveal.classList.add("hidden");collect.classList.add("hidden");box.classList.remove("packFlash");
+
+  document.getElementById("packTitle").textContent="OPENING "+pack.name.toUpperCase()+"!";
+  icon.textContent=pack.icon||"🎁";
+  icon.className="packIcon shaking";
+  reveal.classList.add("hidden");
+  collect.classList.add("hidden");
   overlay.classList.add("show");
+
   setTimeout(()=>{
-    if(!packOpening)return;
-    icon.className="packIcon opened";icon.textContent="✨";box.classList.add("packFlash");
-    setTimeout(()=>{
-      if(!packOpening)return;
-      icon.className="packIcon";icon.textContent="🎉";
-      document.getElementById("packTitle").textContent="YOU GOT A NEW PET!";
-      document.getElementById("packPetIcon").textContent="🐾";
-      document.getElementById("packPetName").textContent=pet.name;
-      document.getElementById("packRarity").textContent=pet.rarity;
-      document.getElementById("packIncome").textContent="+"+(PET_INCOME[pet.rarity]||1).toLocaleString()+" Bolts per second";
-      reveal.classList.remove("hidden");collect.classList.remove("hidden");
-      updateAll();saveGame();
-    },600);
-  },1800);
-  renderEggs();renderPets();updateAll();
+    icon.className="packIcon opened";
+    box.classList.add("packFlash");
+    icon.textContent=chosen.icon;
+
+    document.getElementById("packTitle").textContent="YOU FOUND A PET!";
+    document.getElementById("packPetIcon").textContent=chosen.icon;
+    document.getElementById("packPetName").textContent=chosen.name;
+    document.getElementById("packRarity").textContent=chosen.rarity;
+    document.getElementById("packIncome").textContent=
+      "+"+formatBolts(pet.income)+" Bolts per second";
+
+    reveal.classList.remove("hidden");
+    collect.classList.remove("hidden");
+  },1200);
 }
-function renderEggs(){
-  const c=document.getElementById("eggItems");if(!c)return;c.innerHTML="";
-  eggs.forEach((egg,i)=>{
-    const item=document.createElement("div");item.className="item";
-    const h=document.createElement("h3");h.textContent="🎁 "+egg.name;
-    const p=document.createElement("p");p.textContent="Cost: "+egg.cost.toLocaleString()+" Bolts";
-    const contents=document.createElement("p");contents.textContent="Possible pets: "+egg.pets.map(p=>p.name).join(", ");
-    const b=document.createElement("button");b.textContent="OPEN PACK";b.disabled=state.Bolts<egg.cost||packOpening;b.onclick=()=>openEgg(i);
-    item.append(h,p,contents,b);c.appendChild(item);
-  });
+
+function closePackAnimation(){
+  document.getElementById("packOverlay").classList.remove("show");
+  document.getElementById("packAnimationBox").classList.remove("packFlash");
+  openingPack=false;
+  renderEggs();
 }
-function renderPets(){
-  const c=document.getElementById("petItems");if(!c)return;c.innerHTML="";
-  if(!state.pets.length){c.textContent="You do not have any pets yet. Visit the Packs page!";document.getElementById("petCpsDisplay").textContent="0";return}
-  state.pets.forEach(p=>{
-    const item=document.createElement("div");item.className="item";
-    const h=document.createElement("h3");h.textContent="🐾 "+p.name;
-    const info=document.createElement("p");info.textContent=p.rarity+" • +"+(PET_INCOME[p.rarity]||1).toLocaleString()+" Bolts/sec";
-    const status=document.createElement("p");status.textContent="✨ Automatically earning in the background!";
-    item.append(h,info,status);c.appendChild(item);
-  });
-  document.getElementById("petCpsDisplay").textContent=getPetCps().toLocaleString();
+
+/* ==============================
+   END OF PART 2
+============================== */
+  /* ==============================
+   LOGIN AND ACCOUNTS
+============================== */
+
+function createAccount(){
+  const username=document.getElementById("usernameInput").value.trim();
+  const password=document.getElementById("passwordInput").value;
+  const message=document.getElementById("loginMessage");
+
+  if(username.length<3||password.length<3){
+    message.textContent="Username and password must be at least 3 characters.";
+    return;
+  }
+
+  const accounts=getAccounts();
+  if(accounts[username]){
+    message.textContent="That username already exists.";
+    return;
+  }
+
+  accounts[username]={
+    password,
+    role:username.toLowerCase()===ADMIN_USERNAME.toLowerCase()?"Owner":"Player",
+    banned:false,
+    save:defaultState()
+  };
+
+  saveAccounts(accounts);
+  message.textContent="Account created! You can now log in.";
 }
-function getBattlePower(){
-  const petPower=state.pets.reduce((s,p)=>s+(p.mult||1)*5,0);
-  return Math.floor(10+state.clickPower*2+state.rebirths*25+petPower);
+
+function login(){
+  const username=document.getElementById("usernameInput").value.trim();
+  const password=document.getElementById("passwordInput").value;
+  const message=document.getElementById("loginMessage");
+  const accounts=getAccounts();
+  const account=accounts[username];
+
+  if(!account||account.password!==password){
+    message.textContent="Incorrect username or password.";
+    return;
+  }
+
+  if(account.banned){
+    message.textContent="This account is banned. Contact the game owner.";
+    return;
+  }
+
+  currentUser=username;
+
+  if(username.toLowerCase()===ADMIN_USERNAME.toLowerCase()){
+    account.role="Owner";
+    account.banned=false;
+    saveAccounts(accounts);
+  }
+
+  loadPlayerSave(username);
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("game").style.display="block";
+
+  loadChat();
+  updateRoleUI();
+  showPage("home");
+  renderEggs();
+  updateAll();
+  scheduleStreakDecay();
+  startGame();
 }
-function battle(){
-  const power=getBattlePower(),enemy=Math.floor(8+Math.random()*(power*1.7+20));
-  const result=document.getElementById("battleResult");
-  if(power>=enemy){const reward=earn(Math.max(100,enemy*25));result.textContent="🏆 Victory! You earned "+reward.toLocaleString()+" Bolts!"}
-  else result.textContent="You lost this battle. Upgrade your power and try again!";
-  updateAll();saveGame();
+
+function logout(){
+  saveGame();
+  stopMusic();
+  clearTimeout(streakDecayTimer);
+  currentUser="";
+  state=null;
+  document.getElementById("game").style.display="none";
+  document.getElementById("loginScreen").style.display="flex";
 }
-function rebirthCost(){return Math.floor(100000*Math.pow(5,state.rebirths))}
-async function rebirth(){
-  if(state.Bolts<rebirthCost()){document.getElementById("rebirthMessage").textContent="You need more Bolts!";return}
-  if(!await uiConfirm("Are you sure? Your Bolts and upgrades will reset."))return;
-  state.rebirths++;state.Bolts=0;state.clickPower=1;state.cps=0;state.upgrades={};
-  state.clickStreak=0;state.frenzyUnlocked=false;state.frenzyActive=false;state.frenzyEnd=0;
-  if(streakResetTimer)clearTimeout(streakResetTimer);streakResetTimer=null;
-  document.getElementById("rebirthMessage").textContent="Rebirth complete! Your permanent multiplier increased!";
-  renderShop();updateAll();saveGame();
+
+function deleteAccount(){
+  if(!currentUser)return;
+  if(currentUser.toLowerCase()===ADMIN_USERNAME.toLowerCase()){
+    alert("The main Owner account cannot be deleted.");
+    return;
+  }
+  if(!confirm("Are you sure you want to permanently delete this account?"))return;
+
+  const accounts=getAccounts();
+  delete accounts[currentUser];
+  saveAccounts(accounts);
+  logout();
 }
-function uiConfirm(message){return Promise.resolve(window.confirm(message))}
+
+function resetProgress(){
+  if(!confirm("Reset all your game progress? This cannot be undone."))return;
+  state=defaultState();
+  saveGame();
+  updateAll();
+  renderEggs();
+  alert("Your progress has been reset.");
+}
+
+function exportSave(){
+  if(!state)return;
+  const data=JSON.stringify(state,null,2);
+  const blob=new Blob([data],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="clickstorm-save.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ==============================
+   PAGE NAVIGATION
+============================== */
+
 function showPage(page,button){
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-  const target=document.getElementById(page);if(target)target.classList.remove("hidden");
+  const target=document.getElementById(page);
+  if(target)target.classList.remove("hidden");
+
   document.querySelectorAll(".navButton").forEach(b=>b.classList.remove("active"));
   if(button)button.classList.add("active");
+
+  if(page==="eggs")renderEggs();
+  if(page==="pets")renderPets();
+  if(page==="shop")renderShop();
+  if(page==="chat")renderChat();
   if(page==="adminPanel")renderAdminPanel();
   if(page==="ownerPanel")renderOwnerPanel();
-  if(page==="chat")renderChat();
 }
-function formatNumber(value){return (Number(value)||0).toLocaleString()}
-function updateAll(){
-  if(!currentUser)return;
-  const cps=state.cps+getPetCps();
-  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
-  set("sideUsername",currentUser);
-  set("sideRank",state.rebirths>=10?"Storm Legend":state.rebirths>=5?"Storm Master":state.rebirths>=1?"Veteran":"Rookie");
-  set("sideBolts",formatNumber(state.Bolts));set("sideCps",formatNumber(cps));set("sideRebirths",formatNumber(state.rebirths));
-  set("topBolts",formatNumber(state.Bolts));set("homeBolts",formatNumber(state.Bolts));set("homeCps",formatNumber(cps));
-  set("homePower",formatNumber(state.clickPower));set("clickValue",formatNumber(state.clickPower));
-  set("streakText",formatNumber(state.clickStreak));set("streakGoal",STREAK_GOAL);
-  set("streakMessage",state.frenzyUnlocked?"⚡ Frenzy is unlocked! Activate it when ready!":"Keep clicking to unlock Frenzy!");
-  const bar=document.getElementById("streakBar");
-  if(bar)bar.style.width=Math.min(100,state.clickStreak/STREAK_GOAL*100)+"%";
-  const frenzy=document.getElementById("frenzyButton");
-  if(frenzy){
-    frenzy.disabled=!state.frenzyUnlocked||state.frenzyActive;
-    frenzy.textContent=state.frenzyActive?"🔥 FRENZY ACTIVE":state.frenzyUnlocked?"🔥 ACTIVATE FRENZY":"🔒 FRENZY LOCKED";
+
+/* ==============================
+   GAMEPLAY
+============================== */
+
+function clickBOLTS(){
+  if(!state)return;
+
+  const now=Date.now();
+  state.clicks++;
+  state.clickStreak++;
+  state.lastClick=now;
+
+  if(state.clickStreak>state.highestStreak){
+    state.highestStreak=state.clickStreak;
   }
-  set("frenzyTimer",state.frenzyActive?Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000))+" seconds remaining":"60 seconds when activated");
-  set("battlePower",formatNumber(getBattlePower()));set("rebirthCost",formatNumber(rebirthCost()));set("rebirthCount",formatNumber(state.rebirths));
-  set("statsName",currentUser);set("statsClicks",formatNumber(state.clicks));set("statsEarned",formatNumber(state.totalEarned));
-  set("statsBolts",formatNumber(state.Bolts));set("statsStreak",formatNumber(state.highestStreak));
-  set("statsPets",formatNumber(state.pets.length));set("statsRebirths",formatNumber(state.rebirths));
-  renderShop();renderEggs();
-}
-function exportSave(){
-  if(!currentUser)return;
-  const blob=new Blob([JSON.stringify({username:currentUser,saveVersion:SAVE_VERSION,state},null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="clickstorm-"+currentUser+"-save.json";a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-async function resetProgress(){
-  if(!currentUser||!await uiConfirm("Reset all game progress for this account? This cannot be undone."))return;
-  state=defaultState();saveGame();renderPets();renderQuests();updateAll();
-}
-async function deleteAccount(){
-  if(!currentUser||!await uiConfirm("Permanently delete this account and its progress from this browser?"))return;
-  const accounts=getAccounts();delete accounts[currentUser];saveAccounts(accounts);
-  stopTimers();stopMusic();currentUser=null;location.reload();
-}
-function playBOLTSSound(){
-  try{
-    const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-    if(!audioContext)audioContext=new AudioCtx();
-    if(audioContext.state==="suspended")audioContext.resume();
-    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
-    osc.type="sine";osc.frequency.setValueAtTime(520,audioContext.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(880,audioContext.currentTime+.08);
-    gain.gain.setValueAtTime(.04,audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.13);
-    osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.14);
-  }catch(e){}
-}
-function toggleMusic(){
-  musicPlaying=!musicPlaying;
-  if(musicPlaying)startMusic();else stopMusic();
-  const b=document.getElementById("musicButton");if(b)b.textContent=musicPlaying?"🎵 MUSIC: ON":"🎵 MUSIC: OFF";
-}
-function startMusic(){
-  if(musicTimer)return;
-  const notes=[261.63,329.63,392,329.63,220,293.66,349.23,293.66];
-  const play=()=>{
-    if(!musicPlaying)return;
-    try{
-      const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-      if(!audioContext)audioContext=new AudioCtx();
-      if(audioContext.state==="suspended")audioContext.resume();
-      const osc=audioContext.createOscillator(),gain=audioContext.createGain();
-      osc.type="sine";osc.frequency.value=notes[musicStep++%notes.length];
-      gain.gain.setValueAtTime(.012,audioContext.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.42);
-      osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.43);
-    }catch(e){}
-  };
-  play();musicTimer=setInterval(play,500);
-}
-function stopMusic(){
-  musicPlaying=false;if(musicTimer)clearInterval(musicTimer);musicTimer=null;
-  const b=document.getElementById("musicButton");if(b)b.textContent="🎵 MUSIC: OFF";
-}
-function renderQuests(){
-  const c=document.getElementById("questItems");if(!c)return;c.innerHTML="";
-  const quests=[
-    {id:"click25",name:"Getting Started",description:"Make 25 clicks",goal:25,value:state.clicks},
-    {id:"click100",name:"Click Champion",description:"Make 100 clicks",goal:100,value:state.clicks},
-    {id:"earn1000",name:"Bolt Collector",description:"Earn 1,000 Bolts total",goal:1000,value:state.totalEarned},
-    {id:"pets3",name:"Pet Friend",description:"Collect 3 pets",goal:3,value:state.pets.length},
-    {id:"rebirth1",name:"Fresh Start",description:"Rebirth once",goal:1,value:state.rebirths}
-  ];
-  quests.forEach(q=>{
-    const claimed=state.questsClaimed.includes(q.id),complete=q.value>=q.goal;
-    const item=document.createElement("div");item.className="item";
-    const h=document.createElement("h3");h.textContent=q.name;
-    const p=document.createElement("p");p.textContent=q.description+" ("+Math.min(q.value,q.goal).toLocaleString()+"/"+q.goal+")";
-    const b=document.createElement("button");b.textContent=claimed?"CLAIMED":complete?"CLAIM REWARD (+250 Bolts)":"IN PROGRESS";b.disabled=claimed||!complete;
-    b.onclick=()=>{state.questsClaimed.push(q.id);earn(250);renderQuests();updateAll();saveGame()};
-    item.append(h,p,b);c.appendChild(item);
-  });
-}
-function getChatMessages(){
-  try{const v=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}
-}
-function renderChat(){
-  const box=document.getElementById("chatMessages");if(!box)return;
-  const messages=getChatMessages();
-  const announcements=(csSettings().announcements||[]).map(a=>({username:"📢 ANNOUNCEMENT",text:a.text,time:a.time,bot:true}));
-  const all=messages.concat(announcements).sort((a,b)=>(a.time||0)-(b.time||0)).slice(-CHAT_MAX_MESSAGES);
-  box.innerHTML="";
-  if(!all.length){const empty=document.createElement("div");empty.className="chatEmpty";empty.textContent="No messages yet. Start the conversation!";box.appendChild(empty);return}
-  all.forEach(m=>{
-    const div=document.createElement("div");
-    div.className="chatMessage"+(m.username===currentUser?" mine":"")+(m.bot?" thunderBot":"");
-    const header=document.createElement("div");header.className="chatMessageHeader";
-    const name=document.createElement("b");name.textContent=m.username||"Player";
-    const time=document.createElement("small");time.textContent=m.time?new Date(m.time).toLocaleString():"";
-    const body=document.createElement("p");body.className="chatMessageText";body.textContent=m.text||"";
-    header.append(name,time);div.append(header,body);box.appendChild(div);
-  });
-  box.scrollTop=box.scrollHeight;
-}
-function sendChatMessage(event){
-  if(event)event.preventDefault();
-  const input=document.getElementById("chatInput"),message=input.value.trim();
-  if(!currentUser||!message)return;
-  const accounts=csAccounts(),account=accounts[currentUser]||{};
-  if(account.mutedUntil>Date.now()){alert("You are muted until "+new Date(account.mutedUntil).toLocaleString()+".");return}
-  const messages=getChatMessages();
-  messages.push({username:currentUser,text:message.slice(0,300),time:Date.now()});
-  localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(messages.slice(-CHAT_MAX_MESSAGES)));
-  input.value="";renderChat();
-}
-function staffActionAllowed(target,permission){
-  return !!currentUser&&csCan(permission)&&csCanManage(target);
-}
-function staffWarn(target){
-  if(!staffActionAllowed(target,"warn"))return;
-  const reason=prompt("Reason for warning:");if(reason===null)return;
-  const accounts=csAccounts(),a=accounts[target];if(!a)return;
-  a.warnings=Array.isArray(a.warnings)?a.warnings:[];a.warnings.push({by:currentUser,reason:reason.slice(0,250),time:Date.now()});
-  a.moderationNotes=Array.isArray(a.moderationNotes)?a.moderationNotes:[];
-  csSaveAccounts(accounts);csLog("Warned player",target,reason.slice(0,250));renderAdminPanel();
-}
-function staffMute(target){
-  if(!staffActionAllowed(target,"mute"))return;
-  const accounts=csAccounts(),a=accounts[target];if(!a)return;
-  a.mutedUntil=Date.now()+60*60*1000;csSaveAccounts(accounts);
-  csLog("Muted chat for one hour",target,"");renderAdminPanel();
-}
-function staffKick(target){
-  if(!staffActionAllowed(target,"kick"))return;
-  const accounts=csAccounts(),a=accounts[target];if(!a)return;
-  a.kickedUntil=Date.now()+5*60*1000;csSaveAccounts(accounts);
-  csLog("Kicked player for five minutes",target,"");renderAdminPanel();
-}
-function staffBan(target,permanent){
-  const permission=permanent?"permanentban":"tempban";
-  if(!csIsOwner(currentUser)||!staffActionAllowed(target,permission))return;
-  const reason=prompt("Ban reason:");if(reason===null)return;
-  const accounts=csAccounts(),a=accounts[target];if(!a)return;
-  a.banned=true;a.banReason=reason.slice(0,250);a.banUntil=permanent?0:Date.now()+24*60*60*1000;
-  csSaveAccounts(accounts);csLog(permanent?"Permanently banned":"Banned for 24 hours",target,a.banReason);renderAdminPanel();
-}
-function sendAnnouncement(){
-  if(!csCan("announce"))return;
-  const input=document.getElementById("staffAnnouncement");if(!input)return;
-  const message=input.value.trim();if(!message)return;
-  const settings=csSettings();settings.announcements=Array.isArray(settings.announcements)?settings.announcements:[];
-  settings.announcements.push({by:currentUser,text:message.slice(0,300),time:Date.now()});
-  settings.announcements=settings.announcements.slice(-30);csSaveSettings(settings);
-  csLog("Sent announcement","All players",message.slice(0,150));input.value="";
-  renderChat();renderAdminPanel();alert("Announcement saved in this browser.");
-}
-function staffCard(username,account){
-  const wrap=document.createElement("div");wrap.className="adminItem";
-  const title=document.createElement("h3");title.textContent=username+" — "+csRoleName(username);
-  const info=document.createElement("p");
-  info.textContent="Bolts: "+formatNumber(account.state?.Bolts||0)+" | Clicks: "+formatNumber(account.state?.clicks||0)+" | "+(account.banned?"BANNED":"Active");
-  const warningInfo=document.createElement("p");warningInfo.textContent="Warnings: "+(account.warnings||[]).length;
-  wrap.append(title,info,warningInfo);
-  if(username!==currentUser&&csCanManage(username)){
-    const actions=document.createElement("div");actions.className="adminActions";
-    if(csCan("warn")){const b=document.createElement("button");b.textContent="WARN";b.onclick=()=>staffWarn(username);actions.append(b)}
-    if(csCan("mute")){const b=document.createElement("button");b.textContent="MUTE CHAT (1 HR)";b.onclick=()=>staffMute(username);actions.append(b)}
-    if(csCan("kick")){const b=document.createElement("button");b.textContent="KICK (5 MIN)";b.onclick=()=>staffKick(username);actions.append(b)}
-    if(csIsOwner(currentUser)&&csCan("tempban")){const b=document.createElement("button");b.textContent="BAN (24 HR)";b.onclick=()=>staffBan(username,false);actions.append(b)}
-    if(csIsOwner(currentUser)&&csCan("permanentban")){const b=document.createElement("button");b.textContent="PERMANENT BAN";b.className="dangerButton";b.onclick=()=>staffBan(username,true);actions.append(b)}
-    if(account.banned&&csIsOwner(currentUser)){
-      const b=document.createElement("button");b.textContent="UNBAN";b.className="goodButton";b.onclick=()=>unbanPlayer(username);actions.append(b);
-    }
-    wrap.append(actions);
+
+  if(state.clickStreak>=STREAK_GOAL){
+    state.frenzyUnlocked=true;
   }
-  return wrap;
+
+  earn(getClickPower());
+
+  const button=document.getElementById("BOLTS");
+  button.classList.remove("clicked");
+  void button.offsetWidth;
+  button.classList.add("clicked");
+
+  const popup=document.createElement("div");
+  popup.className="coinPopup";
+  popup.textContent="+"+formatBolts(getClickPower());
+  popup.style.left=(window.innerWidth/2+Math.random()*100-50)+"px";
+  popup.style.top=(window.innerHeight/2)+"px";
+  document.body.appendChild(popup);
+  setTimeout(()=>popup.remove(),750);
+
+  scheduleStreakDecay();
+  updateAll();
 }
 
-/* Shared owner tools are inserted into ThunderCore26's combined panel
-   and remain available in the separate Co-Owner panel. */
-function renderOwnerTools(c){
-  if(!c||!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
+function scheduleStreakDecay(){
+  clearTimeout(streakDecayTimer);
+  if(!state||state.clickStreak<=0)return;
 
-  const title=document.createElement("h3");
-  title.textContent="👑 Staff and Game Controls";
-  c.append(title);
+  streakDecayTimer=setTimeout(()=>{
+    if(!state)return;
 
-  const accounts=csAccounts();
-  Object.keys(accounts).sort().forEach(username=>{
-    if(!csCanManageStaff(username))return;
+    state.clickStreak=Math.max(0,state.clickStreak-5);
 
-    const a=accounts[username];
-    const item=document.createElement("div");
-    item.className="adminItem";
-
-    const p=document.createElement("p");
-    p.textContent=username+" — "+csRoleName(username);
-
-    const select=document.createElement("select");
-    const options=[
-      ["0","Player"],
-      ["1","Tier 1 - Trial Admin"],
-      ["2","Tier 2 - Junior Admin"],
-      ["3","Tier 3 - Moderator"],
-      ["4","Tier 4 - Senior Moderator"],
-      ["5","Tier 5 - Head Moderator"],
-      ["6","Tier 6 - Junior Administrator"],
-      ["7","Tier 7 - Senior Administrator"],
-      ["8","Tier 8 - Head Administrator"],
-      ["9","Tier 9 - Executive Admin"]
-    ];
-
-    if(csIsOwner(currentUser))options.push(["10","Tier 10 - Co-Owner"]);
-
-    options.forEach(([value,label])=>{
-      const opt=document.createElement("option");
-      opt.value=value;
-      opt.textContent=label;
-      select.append(opt);
-    });
-
-    select.value=String(Number(a.adminTier)||0);
-
-    const apply=document.createElement("button");
-    apply.textContent="UPDATE ROLE";
-    apply.onclick=()=>setStaffTier(username,select.value);
-
-    item.append(p,select,apply);
-
-    if(a.banned&&csIsOwner(currentUser)){
-      const unban=document.createElement("button");
-      unban.textContent="UNBAN";
-      unban.className="goodButton";
-      unban.onclick=()=>unbanPlayer(username);
-      item.append(unban);
+    if(state.clickStreak===0){
+      state.frenzyUnlocked=false;
     }
 
-    c.append(item);
-  });
+    saveGame();
+    updateAll();
 
-  const settings=csSettings();
-  const maintenance=document.createElement("div");
-  maintenance.className="adminItem";
+    if(state.clickStreak>0){
+      scheduleStreakDecay();
+    }
+  },2500);
+}
 
-  const mh=document.createElement("h3");
-  mh.textContent="Maintenance Mode";
+function activateFrenzy(){
+  if(!state||!state.frenzyUnlocked||state.frenzyActive)return;
+  state.frenzyActive=true;
+  state.frenzyEnd=Date.now()+FRENZY_DURATION*1000;
+  saveGame();
+  updateAll();
+}
 
-  const mp=document.createElement("p");
-  mp.textContent=settings.maintenance?"Currently ON":"Currently OFF";
+function buyUpgrade(index){
+  const upgrade=upgrades[index];
+  if(!upgrade)return;
 
-  maintenance.append(mh,mp);
+  const owned=state.upgrades[index]||0;
+  const cost=Math.floor(upgrade.cost*Math.pow(1.5,owned));
 
-  if(csIsOwner(currentUser)){
-    const toggle=document.createElement("button");
-    toggle.textContent=settings.maintenance?"TURN OFF":"TURN ON";
-    toggle.onclick=()=>setMaintenance(!settings.maintenance);
-    maintenance.append(toggle);
+  if(state.Bolts<cost)return;
+
+  state.Bolts-=cost;
+  state.upgrades[index]=(state.upgrades[index]||0)+1;
+
+  if(upgrade.type==="click"){
+    state.clickPower+=upgrade.amount;
   }else{
-    const note=document.createElement("p");
-    note.textContent="Only the main Owner can change maintenance mode.";
-    maintenance.append(note);
+    state.cps+=upgrade.amount;
   }
 
-  c.append(maintenance);
+  saveGame();
+  renderShop();
+  updateAll();
+}
 
-  if(csCan("events")){
-    const event=document.createElement("div");
-    event.className="adminItem";
+function renderShop(){
+  const container=document.getElementById("shopItems");
+  if(!container||!state)return;
 
-    const eh=document.createElement("h3");
-    eh.textContent="Game Events";
+  container.innerHTML=upgrades.map((upgrade,index)=>{
+    const owned=state.upgrades[index]||0;
+    const cost=Math.floor(upgrade.cost*Math.pow(1.5,owned));
 
-    const ep=document.createElement("p");
-    ep.textContent=settings.eventEnds>Date.now()?
-      (settings.event||"Event")+" — "+(settings.multiplier||1)+"x":
-      "No active event";
+    return `
+      <div class="item">
+        <h3>${upgrade.name}</h3>
+        <p>${upgrade.description}</p>
+        <p>Owned: ${owned}</p>
+        <p>Cost: ${formatBolts(cost)} Bolts</p>
+        <button onclick="buyUpgrade(${index})" ${state.Bolts<cost?"disabled":""}>BUY</button>
+      </div>`;
+  }).join("");
+}
 
-    const eb=document.createElement("button");
-    eb.textContent="START MULTIPLIER EVENT";
-    eb.onclick=setGameEvent;
+/* ==============================
+   PETS
+============================== */
 
-    event.append(eh,ep,eb);
-    c.append(event);
+function renderPets(){
+  const container=document.getElementById("petItems");
+  if(!container||!state)return;
+
+  if(state.pets.length===0){
+    container.innerHTML='<p>You have no pets yet. Open a pack to collect your first pet!</p>';
+  }else{
+    container.innerHTML=state.pets.map((pet,index)=>`
+      <div class="item">
+        <h3>${pet.icon||"🐾"} ${pet.name}</h3>
+        <span class="packTag">${pet.rarity}</span>
+        <p>Income: +${formatBolts(Number(pet.income)||PET_INCOME[pet.rarity]||1)} Bolts/sec</p>
+        <p>Pet #${index+1}</p>
+      </div>
+    `).join("");
   }
 
-  if(csIsOwner(currentUser)){
-    const logs=csLogs();
-    const lh=document.createElement("h3");
-    lh.textContent="📋 Complete Staff Action Log";
-    c.append(lh);
+  document.getElementById("petCpsDisplay").textContent=formatBolts(getPetCps());
+}
 
-    if(!logs.length){
-      const empty=document.createElement("p");
-      empty.textContent="No staff actions have been recorded yet.";
-      c.append(empty);
-    }
+/* ==============================
+   BATTLE
+============================== */
 
-    logs.slice().reverse().forEach(log=>{
-      const p=document.createElement("p");
-      p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+" — "+log.action+" — "+log.target+" — "+log.details;
-      c.append(p);
-    });
+function battle(){
+  if(!state)return;
+
+  const power=getClickPower()+getTotalCps();
+  const opponent=Math.floor(Math.random()*power*3+1);
+
+  if(power>=opponent){
+    const reward=Math.max(10,Math.floor(opponent*10));
+    earn(reward);
+    document.getElementById("battleResult").textContent=
+      "🏆 You won! You earned "+formatBolts(reward)+" Bolts!";
+  }else{
+    document.getElementById("battleResult").textContent=
+      "The opponent was stronger! Upgrade your power and try again.";
   }
+}
+
+/* ==============================
+   REBIRTH
+============================== */
+
+function getRebirthCost(){
+  return 100000*Math.pow(5,state.rebirths);
+}
+
+function rebirth(){
+  const cost=getRebirthCost();
+  if(state.Bolts<cost){
+    document.getElementById("rebirthMessage").textContent="You need more Bolts!";
+    return;
+  }
+
+  if(!confirm("Rebirth will reset your Bolts and upgrades. Your pets will stay. Continue?"))return;
+
+  state.Bolts=0;
+  state.clickPower=1;
+  state.cps=0;
+  state.upgrades={};
+  state.rebirths++;
+  saveGame();
+  updateAll();
+
+  document.getElementById("rebirthMessage").textContent=
+    "Rebirth complete! Your click power multiplier has increased.";
+}
+
+/* ==============================
+   QUESTS
+============================== */
+
+function renderQuests(){
+  const container=document.getElementById("questItems");
+  if(!container||!state)return;
+
+  const quests=[
+    {name:"First Steps",description:"Click 10 times",goal:10,value:state.clicks,reward:100},
+    {name:"Click Champion",description:"Click 100 times",goal:100,value:state.clicks,reward:1000},
+    {name:"Pet Collector",description:"Collect 5 pets",goal:5,value:state.pets.length,reward:2500},
+    {name:"Rebirth Rookie",description:"Complete 1 rebirth",goal:1,value:state.rebirths,reward:5000}
+  ];
+
+  container.innerHTML=quests.map((quest,index)=>{
+    const claimed=state.questsClaimed.includes(index);
+    const complete=quest.value>=quest.goal;
+
+    return `
+      <div class="item">
+        <h3>${quest.name}</h3>
+        <p>${quest.description}</p>
+        <p>Progress: ${Math.min(quest.value,quest.goal)} / ${quest.goal}</p>
+        <p>Reward: ${formatBolts(quest.reward)} Bolts</p>
+        <button onclick="claimQuest(${index})" ${!complete||claimed?"disabled":""}>
+          ${claimed?"CLAIMED":"CLAIM REWARD"}
+        </button>
+      </div>`;
+  }).join("");
+}
+
+function claimQuest(index){
+  const quests=[
+    {goal:10,value:state.clicks,reward:100},
+    {goal:100,value:state.clicks,reward:1000},
+    {goal:5,value:state.pets.length,reward:2500},
+    {goal:1,value:state.rebirths,reward:5000}
+  ];
+
+  const quest=quests[index];
+  if(!quest||state.questsClaimed.includes(index)||quest.value<quest.goal)return;
+
+  state.questsClaimed.push(index);
+  earn(quest.reward);
+  saveGame();
+  renderQuests();
+}
+
+/* ==============================
+   CHAT
+============================== */
+
+function loadChat(){
+  try{
+    chatMessages=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"[]");
+    if(!Array.isArray(chatMessages))chatMessages=[];
+  }catch(error){
+    chatMessages=[];
+  }
+  renderChat();
+}
+
+function saveChat(){
+  chatMessages=chatMessages.slice(-CHAT_MAX_MESSAGES);
+  localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(chatMessages));
+}
+
+function renderChat(){
+  const container=document.getElementById("chatMessages");
+  if(!container)return;
+
+  if(chatMessages.length===0){
+    container.innerHTML='<div class="chatEmpty">No messages yet. Start the conversation!</div>';
+    return;
+  }
+
+  container.innerHTML=chatMessages.map(message=>{
+    const mine=message.username===currentUser;
+    const bot=message.username==="ThunderBot";
+
+    return `
+      <div class="chatMessage ${mine?"mine":""} ${bot?"thunderBot":""}">
+        <div class="chatMessageHeader">
+          <b>${escapeHTML(message.username)}</b>
+          <small>${new Date(message.time).toLocaleString()}</small>
+        </div>
+        <p class="chatMessageText">${escapeHTML(message.text)}</p>
+      </div>`;
+  }).join("");
+
+  container.scrollTop=container.scrollHeight;
+}
+
+function escapeHTML(text){
+  return String(text).replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function sendChatMessage(event){
+  event.preventDefault();
+  const input=document.getElementById("chatInput");
+  const text=input.value.trim();
+
+  if(!text)return;
+
+  chatMessages.push({
+    username:currentUser,
+    text:text.slice(0,300),
+    time:Date.now()
+  });
+
+  saveChat();
+  input.value="";
+  renderChat();
+}
+
+/* ==============================
+   ADMIN AND OWNER ROLES
+============================== */
+
+const ADMIN_TIERS=[
+  "Player",
+  "Trial Admin",
+  "Junior Admin",
+  "Admin",
+  "Senior Admin",
+  "Moderator",
+  "Senior Moderator",
+  "Head Moderator",
+  "Administrator",
+  "Head Administrator",
+  "Co Owner"
+];
+
+const STAFF_LOG_KEY="clickstorm_staff_logs";
+const STAFF_SETTINGS_KEY="clickstorm_staff_settings";
+
+function isOwner(){
+  const accounts=getAccounts();
+  const account=accounts[currentUser];
+  return currentUser.toLowerCase()===ADMIN_USERNAME.toLowerCase()||
+    (account&&account.role==="Owner");
+}
+
+function getRole(username){
+  const accounts=getAccounts();
+  const account=accounts[username];
+  if(!account)return "Player";
+  return account.role||"Player";
+}
+
+function getRoleLevel(role){
+  if(role==="Owner")return 99;
+  const index=ADMIN_TIERS.indexOf(role);
+  return index<0?0:index;
+}
+
+function updateRoleUI(){
+  const accounts=getAccounts();
+  const account=accounts[currentUser];
+  if(!account)return;
+
+  if(currentUser.toLowerCase()===ADMIN_USERNAME.toLowerCase()){
+    account.role="Owner";
+    account.banned=false;
+    saveAccounts(accounts);
+  }
+
+  const role=account.role||"Player";
+  document.getElementById("sideUsername").textContent=currentUser;
+  document.getElementById("sideRole").textContent=role;
+  document.getElementById("navAdmin").classList.toggle("hidden",getRoleLevel(role)<1);
+  document.getElementById("navOwner").classList.toggle("hidden",!isOwner());
+}
+
+function getStaffLogs(){
+  try{
+    return JSON.parse(localStorage.getItem(STAFF_LOG_KEY)||"[]");
+  }catch(error){
+    return [];
+  }
+}
+
+function addStaffLog(action,target,details){
+  const logs=getStaffLogs();
+  logs.unshift({
+    staff:currentUser,
+    action,
+    target,
+    details,
+    time:Date.now()
+  });
+  localStorage.setItem(STAFF_LOG_KEY,JSON.stringify(logs.slice(0,300)));
+}
+
+function staffActionAllowed(target,minimumLevel){
+  if(target===currentUser)return false;
+  const targetRole=getRole(target);
+  return getRoleLevel(getRole(targetRole))<getRoleLevel(getRole(currentUser))||
+    isOwner();
+}
+
+function changePlayerRole(target,newRole){
+  if(!isOwner())return;
+  if(target.toLowerCase()===ADMIN_USERNAME.toLowerCase())return;
+  if(newRole==="Owner")return;
+
+  const accounts=getAccounts();
+  if(!accounts[target])return;
+
+  accounts[target].role=newRole;
+  saveAccounts(accounts);
+  addStaffLog("Role changed",target,"New role: "+newRole);
+  renderAdminPanel();
+  renderOwnerPanel();
+}
+
+function staffBan(target,banned){
+  if(!isOwner())return;
+  if(target.toLowerCase()===ADMIN_USERNAME.toLowerCase())return;
+
+  const accounts=getAccounts();
+  if(!accounts[target])return;
+
+  accounts[target].banned=!!banned;
+  saveAccounts(accounts);
+  addStaffLog(banned?"Player banned":"Player unbanned",target,"");
+  renderAdminPanel();
+  renderOwnerPanel();
+}
+
+function sendAnnouncement(){
+  const input=document.getElementById("announcementInput");
+  if(!input||!input.value.trim())return;
+  if(getRoleLevel(getRole(currentUser))<1)return;
+
+  const announcement=input.value.trim().slice(0,300);
+
+  chatMessages.push({
+    username:"ThunderBot",
+    text:"📢 ANNOUNCEMENT: "+announcement,
+    time:Date.now()
+  });
+
+  saveChat();
+  addStaffLog("Announcement sent","Everyone",announcement);
+  input.value="";
+  alert("Announcement added to the local chat.");
 }
 
 function renderAdminPanel(){
-  const c=document.getElementById("adminPlayerList");
-  if(!c)return;
-  c.innerHTML="";
+  const container=document.getElementById("adminPlayerList");
+  if(!container||getRoleLevel(getRole(currentUser))<1)return;
 
-  if(!currentUser||!csIsStaff(currentUser)){
-    c.textContent="Staff access required.";
-    return;
-  }
+  const accounts=getAccounts();
+  let html=`
+    <div class="item">
+      <h3>📢 Send Announcement</h3>
+      <input id="announcementInput" maxlength="300" placeholder="Announcement message">
+      <button onclick="sendAnnouncement()">SEND ANNOUNCEMENT</button>
+    </div>`;
 
-  const heading=document.createElement("h3");
-  heading.textContent="Player Directory";
-  c.append(heading);
+  html+="<h3>Player Accounts</h3>";
 
-  const search=document.createElement("input");
-  search.placeholder="Search players...";
-  search.value=csPlayerSearch;
-
-  search.oninput=()=>{
-    csPlayerSearch=search.value;
-    const value=search.value.toLowerCase();
-    Array.from(c.querySelectorAll(".adminItem")).forEach(card=>{
-      card.style.display=card.textContent.toLowerCase().includes(value)?"":"none";
-    });
-  };
-
-  c.append(search);
-
-  const accounts=csAccounts();
-  Object.keys(accounts).sort().forEach(username=>{
-    if(username.toLowerCase().includes(csPlayerSearch.toLowerCase())){
-      c.append(staffCard(username,accounts[username]));
-    }
+  Object.keys(accounts).forEach(username=>{
+    const account=accounts[username];
+    html+=`
+      <div class="adminItem">
+        <b>${escapeHTML(username)}</b>
+        <p>Role: ${escapeHTML(account.role||"Player")}</p>
+        <p>Status: ${account.banned?"Banned":"Active"}</p>
+      </div>`;
   });
 
-  if(csCan("announce")){
-    const h=document.createElement("h3");
-    h.textContent="📢 Send Announcement";
-    c.append(h);
+  container.innerHTML=html;
+}
 
-    const input=document.createElement("textarea");
-    input.id="staffAnnouncement";
-    input.maxLength=300;
-    input.placeholder="Write an announcement (max 300 characters)";
-    c.append(input);
+function renderOwnerPanel(){
+  const container=document.getElementById("ownerPlayerList");
+  if(!container||!isOwner())return;
 
-    const b=document.createElement("button");
-    b.textContent="SEND ANNOUNCEMENT";
-    b.onclick=sendAnnouncement;
-    c.append(b);
-  }
+  const accounts=getAccounts();
+  let html=`
+    <div class="item">
+      <h3>👑 Owner Controls</h3>
+      <p>The main Owner account has full local game-management access.</p>
+      <button onclick="clearStaffLogs()" class="dangerButton">CLEAR STAFF LOGS</button>
+    </div>
+    <h3>Manage Players</h3>`;
 
-  /* Main Owner sees the full Owner tools inside this same panel. */
-  if(csIsOwner(currentUser)){
-    renderOwnerTools(c);
-  }else if(csIsCoOwner(currentUser)){
-    const note=document.createElement("p");
-    note.textContent="Use the separate Owner Panel for staff and game controls.";
-    c.append(note);
-  }
+  Object.keys(accounts).forEach(username=>{
+    const account=accounts[username];
+    if(username.toLowerCase()===ADMIN_USERNAME.toLowerCase())return;
 
-  if(csIsOwner(currentUser)){
-    const logs=csLogs();
-    const h=document.createElement("h3");
-    h.textContent="Recent Staff Activity";
-    c.append(h);
+    const options=ADMIN_TIERS.slice(0,11).map(role=>
+      `<option value="${role}" ${account.role===role?"selected":""}>${role}</option>`
+    ).join("");
 
-    logs.slice(-20).reverse().forEach(log=>{
-      const p=document.createElement("p");
-      p.textContent=new Date(log.time).toLocaleString()+" — "+log.by+": "+log.action+" ("+log.target+") "+log.details;
-      c.append(p);
+    html+=`
+      <div class="adminItem">
+        <b>${escapeHTML(username)}</b>
+        <p>Current role: ${escapeHTML(account.role||"Player")}</p>
+        <p>Status: ${account.banned?"Banned":"Active"}</p>
+        <div class="adminActions">
+          <select id="role-${escapeHTML(username)}">${options}</select>
+          <button onclick="changePlayerRole('${escapeHTML(username)}',document.getElementById('role-${escapeHTML(username)}').value)">SAVE ROLE</button>
+          <button class="${account.banned?"goodButton":"dangerButton"}" onclick="staffBan('${escapeHTML(username)}',${!account.banned})">
+            ${account.banned?"UNBAN":"BAN"}
+          </button>
+        </div>
+      </div>`;
+  });
+
+  html+="<h3>📜 Staff Action Logs</h3>";
+
+  const logs=getStaffLogs();
+  if(logs.length===0){
+    html+="<p>No staff actions have been recorded yet.</p>";
+  }else{
+    logs.forEach(log=>{
+      html+=`
+        <div class="adminItem">
+          <b>${escapeHTML(log.action)}</b>
+          <p>Staff: ${escapeHTML(log.staff)}</p>
+          <p>Target: ${escapeHTML(log.target)}</p>
+          <p>${escapeHTML(log.details||"")}</p>
+          <small>${new Date(log.time).toLocaleString()}</small>
+        </div>`;
     });
   }
+
+  container.innerHTML=html;
 }
-function unbanPlayer(username){
-  if(!currentUser||!csIsOwner(currentUser))return;
-  const accounts=csAccounts(),a=accounts[username];
-  if(!a||!csCanManage(username))return;
-  a.banned=false;a.banUntil=0;a.banReason="";
-  csSaveAccounts(accounts);
-  csLog("Unbanned player",username,"");
-  renderAdminPanel();renderOwnerPanel();
-}
-function setStaffTier(username,tier){
-  tier=Number(tier);
-  if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser)))return;
-  if(!Number.isInteger(tier)||tier<0||tier>10||!csCanManageStaff(username))return;
-  if(tier===10&&!csIsOwner(currentUser))return;
 
-  const accounts=csAccounts(),a=accounts[username];
-  if(!a)return;
-
-  if(tier===10){a.role="Co-Owner";a.adminTier=10}
-  else if(tier>=1){a.role="Admin";a.adminTier=tier}
-  else{a.role="Player";a.adminTier=0}
-
-  csSaveAccounts(accounts);
-  csLog("Changed staff tier",username,"New tier: "+tier);
-  updateRoleUI();
-  renderAdminPanel();
+function clearStaffLogs(){
+  if(!isOwner())return;
+  if(!confirm("Clear all staff logs?"))return;
+  localStorage.setItem(STAFF_LOG_KEY,"[]");
+  addStaffLog("Staff logs cleared","System","");
   renderOwnerPanel();
 }
-function setMaintenance(enabled){
-  if(!currentUser||!csIsOwner(currentUser))return;
-  const settings=csSettings();
-  settings.maintenance=!!enabled;
-  csSaveSettings(settings);
-  csLog(enabled?"Enabled maintenance mode":"Disabled maintenance mode","Game","");
-  renderAdminPanel();
-  renderOwnerPanel();
-  alert(enabled?"Maintenance mode enabled.":"Maintenance mode disabled.");
+
+/* ==============================
+   MUSIC
+============================== */
+
+function toggleMusic(){
+  if(musicOn){
+    stopMusic();
+  }else{
+    startMusic();
+  }
 }
-function setGameEvent(){
-  if(!currentUser||!csCan("events"))return;
 
-  const multiplier=Number(prompt("Enter event multiplier (for example 2 for 2x):","2"));
-  if(!Number.isFinite(multiplier)||multiplier<1||multiplier>10)return;
+function startMusic(){
+  try{
+    const AudioContext=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContext)return;
 
-  const minutes=Number(prompt("How many minutes should the event last?","30"));
-  if(!Number.isFinite(minutes)||minutes<1||minutes>1440)return;
+    musicContext=new AudioContext();
+    musicOn=true;
+    document.getElementById("musicButton").textContent="🎵 MUSIC: ON";
 
-  const settings=csSettings();
-  settings.multiplier=multiplier;
-  settings.event="Staff event";
-  settings.eventEnds=Date.now()+minutes*60*1000;
-  csSaveSettings(settings);
-
-  csLog("Started game event","All players",multiplier+"x for "+minutes+" minutes");
-  alert("Event started. The multiplier applies to players using this browser.");
-  renderAdminPanel();
-  renderOwnerPanel();
+    playMusicTone();
+  }catch(error){
+    musicOn=false;
+  }
 }
-function renderOwnerPanel(){
-  const c=document.getElementById("ownerPlayerList");
-  if(!c)return;
-  c.innerHTML="";
 
-  if(!currentUser||(!csIsOwner(currentUser)&&!csIsCoOwner(currentUser))){
-    c.textContent="Owner access required.";
-    return;
+function playMusicTone(){
+  if(!musicOn||!musicContext)return;
+
+  const notes=[261.63,329.63,392,329.63,293.66,349.23,440,349.23];
+  let index=0;
+
+  const play=()=>{
+    if(!musicOn||!musicContext)return;
+
+    const oscillator=musicContext.createOscillator();
+    const gain=musicContext.createGain();
+
+    oscillator.type="sine";
+    oscillator.frequency.value=notes[index%notes.length];
+    gain.gain.setValueAtTime(.025,musicContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,musicContext.currentTime+.7);
+
+    oscillator.connect(gain);
+    gain.connect(musicContext.destination);
+    oscillator.start();
+    oscillator.stop(musicContext.currentTime+.7);
+
+    index++;
+    setTimeout(play,850);
+  };
+
+  play();
+}
+
+function stopMusic(){
+  musicOn=false;
+  if(musicContext){
+    musicContext.close();
+    musicContext=null;
   }
 
-  renderOwnerTools(c);
+  const button=document.getElementById("musicButton");
+  if(button)button.textContent="🎵 MUSIC: OFF";
 }
-window.addEventListener("beforeunload",()=>{if(currentUser)saveGame()});
+
+/* ==============================
+   GAME UPDATE LOOP
+============================== */
+
+function updateAll(){
+  if(!state)return;
+
+  checkAscensionUnlock();
+
+  const bolts=formatBolts(state.Bolts);
+  const cps=formatBolts(getTotalCps());
+
+  document.getElementById("sideBolts").textContent=bolts;
+  document.getElementById("topBolts").textContent=bolts;
+  document.getElementById("homeBolts").textContent=bolts;
+  document.getElementById("statsBolts").textContent=bolts;
+
+  document.getElementById("sideCps").textContent=cps;
+  document.getElementById("homeCps").textContent=cps;
+  document.getElementById("homePower").textContent=formatBolts(getClickPower());
+  document.getElementById("clickValue").textContent=formatBolts(getClickPower());
+
+  document.getElementById("sideRebirths").textContent=state.rebirths;
+  document.getElementById("rebirthCount").textContent=state.rebirths;
+  document.getElementById("rebirthCost").textContent=formatBolts(getRebirthCost());
+
+  document.getElementById("streakText").textContent=state.clickStreak;
+  document.getElementById("streakGoal").textContent=STREAK_GOAL;
+  document.getElementById("streakBar").style.width=
+    Math.min(100,state.clickStreak/STREAK_GOAL*100)+"%";
+
+  document.getElementById("streakMessage").textContent=
+    state.frenzyUnlocked?"🔥 FRENZY UNLOCKED!":"Keep clicking to unlock Frenzy!";
+
+  const frenzyButton=document.getElementById("frenzyButton");
+  frenzyButton.disabled=!state.frenzyUnlocked||state.frenzyActive;
+  frenzyButton.textContent=state.frenzyActive?"🔥 FRENZY ACTIVE!":
+    state.frenzyUnlocked?"🔥 ACTIVATE FRENZY":"🔒 FRENZY LOCKED";
+
+  if(state.frenzyActive){
+    const seconds=Math.max(0,Math.ceil((state.frenzyEnd-Date.now())/1000));
+    document.getElementById("frenzyTimer").textContent=seconds+" seconds remaining";
+    if(seconds<=0){
+      state.frenzyActive=false;
+      saveGame();
+    }
+  }else{
+    document.getElementById("frenzyTimer").textContent="60 seconds when activated";
+  }
+
+  document.getElementById("statsName").textContent=currentUser;
+  document.getElementById("statsClicks").textContent=state.clicks.toLocaleString();
+  document.getElementById("statsEarned").textContent=formatBolts(state.totalEarned);
+  document.getElementById("statsStreak").textContent=state.highestStreak;
+  document.getElementById("statsPets").textContent=state.pets.length;
+  document.getElementById("statsRebirths").textContent=state.rebirths;
+
+  document.getElementById("petCpsDisplay").textContent=formatBolts(getPetCps());
+
+  renderEggs();
+  renderQuests();
+
+  if(!document.getElementById("shop").classList.contains("hidden")){
+    renderShop();
+  }
+}
+
+function startGame(){
+  renderShop();
+  renderEggs();
+  renderPets();
+  updateAll();
+
+  setInterval(()=>{
+    if(!state)return;
+
+    const cps=getTotalCps();
+    if(cps>0){
+      earn(cps);
+    }else{
+      updateAll();
+    }
+  },1000);
+
+  setInterval(()=>{
+    if(state){
+      if(state.frenzyActive&&Date.now()>=state.frenzyEnd){
+        state.frenzyActive=false;
+        saveGame();
+      }
+      updateAll();
+    }
+  },1000);
+}
+
+/* ==============================
+   STARTUP
+============================== */
+
+document.getElementById("passwordInput").addEventListener("keydown",event=>{
+  if(event.key==="Enter")login();
+});
+
+document.getElementById("usernameInput").addEventListener("keydown",event=>{
+  if(event.key==="Enter")login();
+});
+
+document.getElementById("packOverlay").addEventListener("click",event=>{
+  if(event.target.id==="packOverlay"&&!openingPack){
+    closePackAnimation();
+  }
+});
+
+/* ==============================
+   END OF CLICKSTORM
+============================== */
 </script>
 </body>
 </html>
