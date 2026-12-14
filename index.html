@@ -204,7 +204,7 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
   </div>
 </div>
 <script>
-  "use strict";
+"use strict";
 
 /* ==============================
    CLICKSTORM GAME DATA
@@ -298,7 +298,7 @@ const normalPackThemes = [
   {icons:["👑","🦁","🦚"],pets:["Royal Kitten","King Lion","Royal Phoenix"]},
   {icons:["🐲","🦄","🐉"],pets:["Mythic Cub","Legend Unicorn","Myth Dragon"]},
   {icons:["😇","🕊️","✨"],pets:["Little Angel","Holy Dove","Divine Guardian"]},
-  {icons:["🌟","🪽","🌌"],pets:["Starling","Celestial Fox","Heavenly Dragon"]},
+    {icons:["🌟","🪽","🌌"],pets:["Starling","Celestial Fox","Heavenly Dragon"]},
   {icons:["🌠","🪐","👑"],pets:["Infinity Sprite","Eternal Guardian","Universe King"]},
   {icons:["⚡","🐉","🌌"],pets:["Ultimate Spark","Storm Emperor","World Destroyer"]}
 ];
@@ -553,38 +553,34 @@ function renderEggs(){
   });
 
   html+='</div>';
-  html+='<h2 class="packSectionTitle">🌌 Ascension Packs</h2>';
 
-  if(!unlocked){
-    html+=`
-      <div class="packLocked">
-        <h3>🔒 Ascension Packs Locked</h3>
-        <p>Reach 100 QI Bolts to permanently unlock all 20 Ascension Packs.</p>
-        <p>Progress: ${formatBolts(state.Bolts)} / 100 QI</p>
-      </div>`;
+  // Keep the entire Ascension Packs section hidden until the player
+  // permanently unlocks Ascension by reaching 100 QI Bolts.
+  if(unlocked){
+    html+='<h2 class="packSectionTitle">🌌 Ascension Packs</h2>';
+    html+='<div class="grid">';
+
+    ascensionPacks.forEach((pack,index)=>{
+      const affordable=state.Bolts>=pack.cost;
+      const pets=pack.pets.map(p=>
+        `${p.icon} ${p.name} (${p.chance}%)`
+      ).join("<br>");
+
+      html+=`
+        <div class="item">
+          <span class="packTag transcendentTag">TRANSCENDENT</span>
+          <h3>🌌 ${pack.name}</h3>
+          <p><b>Cost:</b> ${formatBolts(pack.cost)} Bolts</p>
+          <p>${pets}</p>
+          <button onclick="openAscensionPack(${index})" ${!affordable||openingPack?"disabled":""}>
+            OPEN ASCENSION PACK
+          </button>
+        </div>`;
+    });
+
+    html+='</div>';
   }
 
-  html+='<div class="grid">';
-
-  ascensionPacks.forEach((pack,index)=>{
-    const affordable=unlocked&&state.Bolts>=pack.cost;
-    const pets=pack.pets.map(p=>
-      `${p.icon} ${p.name} (${p.chance}%)`
-    ).join("<br>");
-
-    html+=`
-      <div class="item">
-        <span class="packTag transcendentTag">TRANSCENDENT</span>
-        <h3>🌌 ${pack.name}</h3>
-        <p><b>Cost:</b> ${formatBolts(pack.cost)} Bolts</p>
-        <p>${pets}</p>
-        <button onclick="openAscensionPack(${index})" ${!affordable||openingPack?"disabled":""}>
-          ${unlocked?"OPEN ASCENSION PACK":"🔒 LOCKED"}
-        </button>
-      </div>`;
-  });
-
-  html+='</div>';
   container.innerHTML=html;
 }
 
@@ -652,7 +648,7 @@ function openPack(pack){
 
   setTimeout(()=>{
     icon.className="packIcon opened";
-    box.classList.add("packFlash");
+        box.classList.add("packFlash");
     icon.textContent=chosen.icon;
 
     document.getElementById("packTitle").textContent="YOU FOUND A PET!";
@@ -998,6 +994,11 @@ function rebirth(){
 
 /* ==============================
    QUESTS
+============================== */
+
+function renderQuests(){
+  const container=document.getElementById("questItems");
+     QUESTS
 ============================== */
 
 function renderQuests(){
