@@ -1,0 +1,705 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRAND THEFT</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #10151d;
+  color: white;
+}
+
+canvas {
+  display: block;
+}
+
+#title {
+  position: absolute;
+  top: 20px;
+  left: 25px;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-shadow: 0 3px 8px black;
+  pointer-events: none;
+}
+
+#stats {
+  position: absolute;
+  top: 75px;
+  left: 25px;
+  background: #111c;
+  padding: 12px 17px;
+  border-radius: 10px;
+  pointer-events: none;
+  line-height: 1.8;
+}
+
+#help {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111d;
+  padding: 13px 22px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 13px;
+  width: max-content;
+  max-width: 95%;
+  line-height: 1.8;
+  pointer-events: none;
+}
+
+#startScreen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #101827ee, #101827aa);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 5;
+}
+
+#startBox {
+  text-align: center;
+  background: #111d;
+  border: 2px solid #ffffff30;
+  border-radius: 20px;
+  padding: 40px;
+  width: min(450px, 90%);
+}
+
+#startBox h1 {
+  font-size: 42px;
+  letter-spacing: 4px;
+  margin: 0 0 10px;
+}
+
+#startBox p {
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+button {
+  background: #e8b83f;
+  color: #171717;
+  border: none;
+  border-radius: 9px;
+  padding: 14px 28px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #ffda69;
+}
+
+#message {
+  position: absolute;
+  top: 22px;
+  right: 25px;
+  background: #111c;
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+@media(max-width:600px) {
+  #title {font-size:20px}
+  #stats {top:60px;font-size:12px}
+  #help {font-size:10px}
+  #startBox h1 {font-size:30px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="title">GRAND THEFT</div>
+
+<div id="stats">
+  <div>PLAYER: <span style="color:#e8b83f">PLAYER 1</span></div>
+  <div>LOCATION: CITY CENTER</div>
+  <div>STATUS: EXPLORING</div>
+</div>
+
+<div id="message">CLICK START TO PLAY</div>
+
+<div id="help">
+  WASD: MOVE &nbsp; | &nbsp;
+  SHIFT: SPRINT &nbsp; | &nbsp;
+  MOUSE: CAMERA &nbsp; | &nbsp;
+  ESC: UNLOCK MOUSE
+</div>
+
+<div id="startScreen">
+  <div id="startBox">
+    <h1>GRAND THEFT</h1>
+    <p>WELCOME TO THE CITY</p>
+    <p>Explore a 3D open world in third person.</p>
+    <button id="startButton">START GAME</button>
+    <p style="font-size:11px">VERSION 0.1 • OPEN WORLD</p>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from "three";
+
+// =================================
+// GRAND THEFT - VERSION 0.1
+// =================================
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8eb8d6);
+scene.fog = new THREE.Fog(0x8eb8d6, 100, 400);
+
+const camera = new THREE.PerspectiveCamera(
+  70,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  700
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+document.body.appendChild(renderer.domElement);
+
+// =================================
+// LIGHTING
+// =================================
+
+const sunlight = new THREE.DirectionalLight(0xffffff, 2.3);
+sunlight.position.set(70, 120, 60);
+sunlight.castShadow = true;
+sunlight.shadow.mapSize.set(2048, 2048);
+sunlight.shadow.camera.left = -150;
+sunlight.shadow.camera.right = 150;
+sunlight.shadow.camera.top = 150;
+sunlight.shadow.camera.bottom = -150;
+scene.add(sunlight);
+
+scene.add(new THREE.HemisphereLight(
+  0xc9e5ff,
+  0x56604b,
+  1.4
+));
+
+// =================================
+// MATERIALS
+// =================================
+
+const materials = {
+  grass: new THREE.MeshStandardMaterial({color:0x56854b}),
+  road: new THREE.MeshStandardMaterial({color:0x30343a}),
+  sidewalk: new THREE.MeshStandardMaterial({color:0xb8b5ac}),
+  white: new THREE.MeshStandardMaterial({color:0xffffff}),
+  yellow: new THREE.MeshStandardMaterial({color:0xe8b83f}),
+  glass: new THREE.MeshStandardMaterial({
+    color:0x5c91a8,
+    roughness:0.2,
+    metalness:0.3
+  }),
+  dark: new THREE.MeshStandardMaterial({color:0x292d35}),
+  tree: new THREE.MeshStandardMaterial({color:0x27633c}),
+  trunk: new THREE.MeshStandardMaterial({color:0x745039})
+};
+
+// =================================
+// GROUND
+// =================================
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500),
+  materials.grass
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.12;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// =================================
+// CITY ROADS
+// =================================
+
+function createBox(x,y,z,w,h,d,material) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w,h,d),
+    material
+  );
+
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  return mesh;
+}
+
+const roadPositions = [-100,-50,0,50,100];
+
+roadPositions.forEach(x => {
+  createBox(x,0,0,13,0.05,300,materials.road);
+});
+
+roadPositions.forEach(z => {
+  createBox(0,0,z,300,0.05,13,materials.road);
+});
+
+// Road markings
+roadPositions.forEach(x => {
+  for(let z=-140;z<=140;z+=12) {
+    createBox(x,0.04,z,0.22,0.02,5,materials.yellow);
+  }
+});
+
+roadPositions.forEach(z => {
+  for(let x=-140;x<=140;x+=12) {
+    createBox(x,0.04,z,5,0.02,0.22,materials.yellow);
+  }
+});
+
+// =================================
+// BUILDINGS
+// =================================
+
+const buildingColors = [
+  0xc7b5a1,
+  0x929eae,
+  0xd5d0c5,
+  0x9aabb5,
+  0xc1c8ca,
+  0x817c83,
+  0xe0c6a5
+];
+
+function createBuilding(x,z) {
+
+  const width = 20 + Math.random()*8;
+  const depth = 20 + Math.random()*8;
+  const height = 12 + Math.random()*45;
+
+  const color = buildingColors[
+    Math.floor(Math.random()*buildingColors.length)
+  ];
+
+  const material = new THREE.MeshStandardMaterial({
+    color: color,
+    roughness:0.8
+  });
+
+  createBox(
+    x,
+    height/2,
+    z,
+    width,
+    height,
+    depth,
+    material
+  );
+
+  // Windows
+  const windowMaterial = materials.glass;
+
+  for(let y=5;y<height-2;y+=5) {
+    for(let i=-1;i<=1;i++) {
+
+      createBox(
+        x+i*6,
+        y,
+        z+depth/2+0.04,
+        2.5,
+        2.5,
+        0.1,
+        windowMaterial
+      );
+
+      createBox(
+        x+width/2+0.04,
+        y,
+        z+i*6,
+        0.1,
+        2.5,
+        2.5,
+        windowMaterial
+      );
+    }
+  }
+
+  // Rooftop structure
+  if(height>35) {
+    createBox(
+      x,
+      height+1.5,
+      z,
+      7,
+      3,
+      7,
+      materials.dark
+    );
+  }
+}
+
+// Buildings in city blocks
+for(let x=-125;x<=125;x+=50) {
+  for(let z=-125;z<=125;z+=50) {
+
+    if(Math.abs(x)<25 && Math.abs(z)<25) continue;
+
+    createBuilding(x-14,z-14);
+    createBuilding(x+14,z+14);
+  }
+}
+
+// =================================
+// TREES
+// =================================
+
+function createTree(x,z) {
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5,0.7,5,8),
+    materials.trunk
+  );
+
+  trunk.position.set(x,2.5,z);
+  trunk.castShadow = true;
+  scene.add(trunk);
+
+  const leaves = new THREE.Mesh(
+    new THREE.SphereGeometry(3.2,10,10),
+    materials.tree
+  );
+
+  leaves.position.set(x,6,z);
+  leaves.castShadow = true;
+  scene.add(leaves);
+}
+
+for(let x=-140;x<=140;x+=18) {
+  for(let z=-140;z<=140;z+=18) {
+    if(
+      roadPositions.some(p=>Math.abs(p-x)<10) ||
+      roadPositions.some(p=>Math.abs(p-z)<10)
+    ) continue;
+
+    if(Math.random()>0.45) createTree(x,z);
+  }
+}
+
+// =================================
+// PLAYER
+// =================================
+
+const player = new THREE.Group();
+scene.add(player);
+
+const skin = new THREE.MeshStandardMaterial({color:0xd6a078});
+const shirt = new THREE.MeshStandardMaterial({color:0x2865a6});
+const pants = new THREE.MeshStandardMaterial({color:0x242b3c});
+const shoes = new THREE.MeshStandardMaterial({color:0x171717});
+
+function playerPart(geometry,material,x,y,z) {
+  const mesh = new THREE.Mesh(geometry,material);
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  player.add(mesh);
+  return mesh;
+}
+
+// Body
+playerPart(
+  new THREE.CylinderGeometry(0.48,0.58,1.3,12),
+  shirt,
+  0,1.65,0
+);
+
+// Head
+playerPart(
+  new THREE.SphereGeometry(0.38,16,16),
+  skin,
+  0,2.65,0
+);
+
+// Arms
+const leftArm = playerPart(
+  new THREE.CylinderGeometry(0.13,0.15,1,10),
+  skin,
+  -0.65,1.7,0
+);
+
+const rightArm = playerPart(
+  new THREE.CylinderGeometry(0.13,0.15,1,10),
+  skin,
+  0.65,1.7,0
+);
+
+leftArm.rotation.z = -0.15;
+rightArm.rotation.z = 0.15;
+
+// Legs
+const leftLeg = playerPart(
+  new THREE.CylinderGeometry(0.17,0.19,0.9,10),
+  pants,
+  -0.24,0.55,0
+);
+
+const rightLeg = playerPart(
+  new THREE.CylinderGeometry(0.17,0.19,0.9,10),
+  pants,
+  0.24,0.55,0
+);
+
+// Shoes
+playerPart(
+  new THREE.BoxGeometry(0.35,0.2,0.55),
+  shoes,
+  -0.24,0.1,0.1
+);
+
+playerPart(
+  new THREE.BoxGeometry(0.35,0.2,0.55),
+  shoes,
+  0.24,0.1,0.1
+);
+
+player.position.set(0,0,8);
+
+// =================================
+// CAMERA CONTROLS
+// =================================
+
+let yaw = 0;
+let pitch = 0.22;
+let mouseLocked = false;
+
+const keys = {};
+
+document.addEventListener("keydown",e=>{
+  keys[e.code] = true;
+});
+
+document.addEventListener("keyup",e=>{
+  keys[e.code] = false;
+});
+
+document.addEventListener("mousemove",e=>{
+  if(!mouseLocked) return;
+
+  yaw -= e.movementX * 0.003;
+  pitch += e.movementY * 0.002;
+
+  pitch = THREE.MathUtils.clamp(
+    pitch,
+    -0.15,
+    0.85
+  );
+});
+
+renderer.domElement.addEventListener("click",()=>{
+  if(!mouseLocked) {
+    renderer.domElement.requestPointerLock();
+  }
+});
+
+document.addEventListener("pointerlockchange",()=>{
+  mouseLocked = document.pointerLockElement===renderer.domElement;
+});
+
+const cameraTarget = new THREE.Vector3();
+
+// =================================
+// MOVEMENT
+// =================================
+
+const clock = new THREE.Clock();
+
+let walkTime = 0;
+
+function updatePlayer(delta) {
+
+  let forward = 0;
+  let sideways = 0;
+
+  if(keys.KeyW || keys.ArrowUp) forward += 1;
+  if(keys.KeyS || keys.ArrowDown) forward -= 1;
+  if(keys.KeyD || keys.ArrowRight) sideways += 1;
+  if(keys.KeyA || keys.ArrowLeft) sideways -= 1;
+
+  const moving = forward!==0 || sideways!==0;
+
+  const sprint = keys.ShiftLeft || keys.ShiftRight;
+  const speed = sprint ? 12 : 6;
+
+  const direction = new THREE.Vector3(
+    Math.sin(yaw),
+    0,
+    Math.cos(yaw)
+  );
+
+  const right = new THREE.Vector3(
+    Math.cos(yaw),
+    0,
+    -Math.sin(yaw)
+  );
+
+  const movement = new THREE.Vector3();
+
+  movement.addScaledVector(direction,forward);
+  movement.addScaledVector(right,sideways);
+
+  if(movement.lengthSq()>0) {
+
+    movement.normalize();
+
+    player.position.addScaledVector(
+      movement,
+      speed*delta
+    );
+
+    const targetRotation = Math.atan2(
+      movement.x,
+      movement.z
+    );
+
+    player.rotation.y = THREE.MathUtils.lerp(
+      player.rotation.y,
+      targetRotation,
+      Math.min(1,delta*10)
+    );
+
+    walkTime += delta*(sprint?13:8);
+
+    leftLeg.rotation.x = Math.sin(walkTime)*0.65;
+    rightLeg.rotation.x = -Math.sin(walkTime)*0.65;
+
+    leftArm.rotation.x = -Math.sin(walkTime)*0.5;
+    rightArm.rotation.x = Math.sin(walkTime)*0.5;
+
+  } else {
+
+    leftLeg.rotation.x = 0;
+    rightLeg.rotation.x = 0;
+    leftArm.rotation.x = 0;
+    rightArm.rotation.x = 0;
+  }
+
+  // Keep player within city limits
+  player.position.x = THREE.MathUtils.clamp(
+    player.position.x,-145,145
+  );
+
+  player.position.z = THREE.MathUtils.clamp(
+    player.position.z,-145,145
+  );
+}
+
+// =================================
+// CAMERA FOLLOW
+// =================================
+
+function updateCamera(delta) {
+
+  const distance = 8;
+  const height = 3.5;
+
+  cameraTarget.set(
+    player.position.x - Math.sin(yaw)*distance,
+    player.position.y + height + Math.sin(pitch)*3,
+    player.position.z - Math.cos(yaw)*distance
+  );
+
+  camera.position.lerp(
+    cameraTarget,
+    1-Math.pow(0.001,delta)
+  );
+
+  const lookTarget = new THREE.Vector3(
+    player.position.x,
+    player.position.y+1.8,
+    player.position.z
+  );
+
+  camera.lookAt(lookTarget);
+}
+
+// =================================
+// START GAME
+// =================================
+
+const startScreen = document.getElementById("startScreen");
+const startButton = document.getElementById("startButton");
+const message = document.getElementById("message");
+
+startButton.addEventListener("click",()=>{
+  startScreen.style.display = "none";
+  renderer.domElement.requestPointerLock();
+  message.textContent = "EXPLORE THE CITY";
+});
+
+// =================================
+// GAME LOOP
+// =================================
+
+function animate() {
+
+  requestAnimationFrame(animate);
+
+  const delta = Math.min(clock.getDelta(),0.05);
+
+  updatePlayer(delta);
+  updateCamera(delta);
+
+  renderer.render(scene,camera);
+}
+
+animate();
+
+// =================================
+// WINDOW RESIZE
+// =================================
+
+window.addEventListener("resize",()=>{
+
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+
+</script>
+
+</body>
+</html>
