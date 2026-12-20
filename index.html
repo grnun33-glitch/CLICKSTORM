@@ -61,7 +61,7 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
 @keyframes coinPop{0%{opacity:0;transform:translateY(15px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-45px) scale(1.2)}}
 @keyframes BOLTSBounce{0%{transform:scale(1)}35%{transform:scale(1.3) rotate(-8deg)}65%{transform:scale(.9) rotate(8deg)}100%{transform:scale(1)}}
 #BOLTS.clicked{animation:BOLTSBounce .3s ease}
-@keyframes BOLTSGlow{0%,100%{filter:drop-shadow(0 0 5px #8e65ff)}50%{filter:drop-shadow(0 0 25px #55eaff)}}
+@keyframes BOLTSGlow{0%,100%{filter:drop-shadow(0 0 5px #8e65ff)}50%{filter:drop-shadow(0 0 25px #55eaff)}
 
 /* PACK OPENING ANIMATION */
 .packOverlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(25,15,55,.82);justify-content:center;align-items:center;padding:15px}
@@ -91,7 +91,7 @@ input,select,textarea{padding:12px;border:2px solid #30264c;border-radius:10px;m
 </style>
 </head>
 <body>
-<div id="loginScreen">
+  <div id="loginScreen">
   <div class="loginBox">
     <div class="logo">CLICKSTORM</div>
     <p>Enter the storm. Become a legend.</p>
@@ -388,6 +388,8 @@ let currentUser="";
 let state=null;
 let openingPack=false;
 let streakDecayTimer=null;
+let incomeTimer=null;
+let updateTimer=null;
 let musicOn=false;
 let musicContext=null;
 let chatMessages=[];
@@ -426,8 +428,7 @@ function getAccounts(){
 function saveAccounts(accounts){
   localStorage.setItem("clickstorm_accounts",JSON.stringify(accounts));
 }
-
-function saveGame(){
+  function saveGame(){
   if(!currentUser||!state)return;
   const accounts=getAccounts();
   if(!accounts[currentUser])return;
@@ -648,7 +649,7 @@ function openPack(pack){
 
   setTimeout(()=>{
     icon.className="packIcon opened";
-        box.classList.add("packFlash");
+    box.classList.add("packFlash");
     icon.textContent=chosen.icon;
 
     document.getElementById("packTitle").textContent="YOU FOUND A PET!";
@@ -671,9 +672,6 @@ function closePackAnimation(){
 }
 
 /* ==============================
-   END OF PART 2
-============================== */
-  /* ==============================
    LOGIN AND ACCOUNTS
 ============================== */
 
@@ -746,13 +744,16 @@ function logout(){
   saveGame();
   stopMusic();
   clearTimeout(streakDecayTimer);
+  clearInterval(incomeTimer);
+  clearInterval(updateTimer);
+  incomeTimer=null;
+  updateTimer=null;
   currentUser="";
   state=null;
   document.getElementById("game").style.display="none";
   document.getElementById("loginScreen").style.display="flex";
 }
-
-function deleteAccount(){
+  function deleteAccount(){
   if(!currentUser)return;
   if(currentUser.toLowerCase()===ADMIN_USERNAME.toLowerCase()){
     alert("The main Owner account cannot be deleted.");
@@ -994,11 +995,6 @@ function rebirth(){
 
 /* ==============================
    QUESTS
-============================== */
-
-function renderQuests(){
-  const container=document.getElementById("questItems");
-     QUESTS
 ============================== */
 
 function renderQuests(){
@@ -1485,7 +1481,10 @@ function startGame(){
   renderPets();
   updateAll();
 
-  setInterval(()=>{
+  clearInterval(incomeTimer);
+  clearInterval(updateTimer);
+
+  incomeTimer=setInterval(()=>{
     if(!state)return;
 
     const cps=getTotalCps();
@@ -1496,7 +1495,7 @@ function startGame(){
     }
   },1000);
 
-  setInterval(()=>{
+  updateTimer=setInterval(()=>{
     if(state){
       if(state.frenzyActive&&Date.now()>=state.frenzyEnd){
         state.frenzyActive=false;
